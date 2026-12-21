@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// 配色和图标的渐变一致（#7B5CFF → #4C7DFF → #12D3EE），深色界面，和 Android 版一样
-enum Theme {
+/// 配色和图标的渐变一致（#7B5CFF �?#4C7DFF �?#12D3EE），深色界面，和 Android 版一�?enum Theme {
     static let c1 = Color(hex: 0x7B5CFF)
     static let c2 = Color(hex: 0x4C7DFF)
     static let c3 = Color(hex: 0x12D3EE)
@@ -37,7 +36,7 @@ struct Card<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Theme.stroke))
     }
 }
@@ -45,7 +44,7 @@ struct Card<Content: View>: View {
 struct SectionTitle: View {
     let text: String
     var body: some View {
-        Text(text).font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).textCase(nil)
+        Text(text).font(.footnote.weight(.semibold)).foregroundColor(Theme.sub).textCase(nil)
             .padding(.horizontal, 4)
     }
 }
@@ -56,9 +55,9 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(.white)
+            .foregroundColor(.white)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(Theme.gradient.opacity(enabled ? 1 : 0.35), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Theme.gradient.opacity(enabled ? 1 : 0.35)).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .opacity(configuration.isPressed ? 0.9 : 1)
             .animation(.spring(duration: 0.2), value: configuration.isPressed)
@@ -70,10 +69,10 @@ struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(tint)
+            .foregroundColor(tint)
             .padding(.horizontal, 14)
             .frame(minHeight: 40)
-            .background(Theme.cardHi, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Theme.cardHi).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.stroke))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.2), value: configuration.isPressed)
@@ -89,15 +88,15 @@ struct StatusPill: View {
     var body: some View {
         HStack(spacing: 6) {
             if spinning {
-                ProgressView().controlSize(.mini).tint(color)
+                ProgressView().accentColor(color)
             } else {
                 Circle().fill(color).frame(width: 7, height: 7)
                     .shadow(color: color.opacity(0.8), radius: 4)
             }
-            Text(text).font(.caption.weight(.medium)).foregroundStyle(Theme.sub).lineLimit(1)
+            Text(text).font(.caption.weight(.medium)).foregroundColor(Theme.sub).lineLimit(1)
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(Theme.card, in: Capsule())
+        .background(Theme.card).clipShape(Capsule())
         .overlay(Capsule().stroke(Theme.stroke))
     }
 }
@@ -111,7 +110,7 @@ struct DeviceIcon: View {
         ZStack {
             RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(Theme.softGradient)
             RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).stroke(Color.white.opacity(0.08))
-            Image(systemName: os.symbol).font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(.white)
+            Image(systemName: os.symbol).font(.system(size: size * 0.42, weight: .medium)).foregroundColor(.white)
         }
         .frame(width: size, height: size)
     }
@@ -124,39 +123,43 @@ struct ToastView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(toast.text).font(.subheadline).foregroundStyle(.white).lineLimit(3)
+            Text(toast.text).font(.subheadline).foregroundColor(.white).lineLimit(3)
             if let a = toast.action {
                 Spacer(minLength: 4)
-                Button(a, action: action).font(.subheadline.weight(.bold)).foregroundStyle(Theme.c3)
+                Button(a, action: action).font(.subheadline.weight(.bold)).foregroundColor(Theme.c3)
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(.systemMaterial).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.1)))
         .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
         .padding(.horizontal, 16)
     }
 }
 
-/// 在任意视图上叠一个提示条（AppModel.toast），几秒后自动消失
-struct ToastHost: ViewModifier {
-    @Bindable var app: AppModel
+/// 在任意视图上叠一个提示条（AppModel.toast），几秒后自动消�?struct ToastHost: ViewModifier {
+    @ObservedObject var app: AppModel
 
     func body(content: Content) -> some View {
-        content.overlay(alignment: .bottom) {
-            if let t = app.toast {
-                ToastView(toast: t) {
-                    app.toastAction?()
-                    app.toast = nil
+        content.overlay(
+            VStack {
+                Spacer()
+                if let t = app.toast {
+                    ToastView(toast: t) {
+                        app.toastAction?()
+                        app.toast = nil
+                    }
+                    .padding(.bottom, 24)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .onAppear {
+                        let delay = t.action == nil ? 2.6 : 6.0
+                        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                            if app.toast?.id == t.id { withAnimation { app.toast = nil } }
+                        }
+                    }
                 }
-                .padding(.bottom, 24)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .task(id: t.id) {
-                    try? await Task.sleep(for: .seconds(t.action == nil ? 2.6 : 6))
-                    if app.toast?.id == t.id { withAnimation { app.toast = nil } }
-                }
-            }
-        }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        )
         .animation(.spring(duration: 0.35), value: app.toast)
     }
 }
@@ -165,7 +168,61 @@ extension View {
     func toasts(_ app: AppModel) -> some View { modifier(ToastHost(app: app)) }
 }
 
-/// 相对时间（“3 分钟前”）
+struct FocusableTextField: UIViewRepresentable {
+    @Binding var text: String
+    @Binding var isFocused: Bool
+    var keyboardType: UIKeyboardType = .default
+    var textContentType: UITextContentType? = nil
+    var onChange: ((String) -> Void)? = nil
+    var label: String? = nil
+
+    func makeUIView(context: Context) -> UITextField {
+        let tf = UITextField()
+        tf.keyboardType = keyboardType
+        tf.textContentType = textContentType
+        tf.textColor = .clear
+        tf.tintColor = .clear
+        tf.delegate = context.coordinator
+        tf.addTarget(context.coordinator, action: #selector(Coordinator.textChanged), for: .editingChanged)
+        if let label = label { tf.accessibilityLabel = label }
+        return tf
+    }
+
+    func updateUIView(_ uiView: UITextField, context: Context) {
+        if uiView.text != text { uiView.text = text }
+        if isFocused && !uiView.isFirstResponder {
+            DispatchQueue.main.async { uiView.becomeFirstResponder() }
+        } else if !isFocused && uiView.isFirstResponder {
+            DispatchQueue.main.async { uiView.resignFirstResponder() }
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(text: $text, isFocused: $isFocused, onChange: onChange)
+    }
+
+    class Coordinator: NSObject, UITextFieldDelegate {
+        @Binding var text: String
+        @Binding var isFocused: Bool
+        var onChange: ((String) -> Void)?
+
+        init(text: Binding<String>, isFocused: Binding<Bool>, onChange: ((String) -> Void)?) {
+            _text = text
+            _isFocused = isFocused
+            self.onChange = onChange
+        }
+
+        @objc func textChanged(_ tf: UITextField) {
+            text = tf.text ?? ""
+            onChange?(text)
+        }
+
+        func textFieldDidBeginEditing(_: UITextField) { isFocused = true }
+        func textFieldDidEndEditing(_: UITextField) { isFocused = false }
+    }
+}
+
+/// 相对时间（�? 分钟前”）
 func relativeTime(_ t: Double) -> String {
     guard t > 0 else { return "" }
     let f = RelativeDateTimeFormatter()

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// 独立于 SessionCanvas 的本地触摸目标。手指从这里开始，拖出热区或手势失败也不交给画布。
+/// 独立�?SessionCanvas 的本地触摸目标。手指从这里开始，拖出热区或手势失败也不交给画布�?
 final class MenuEdgeLine: UIView {
     var onOpen: () -> Void = {}
     var onKeyboard: () -> Void = {}
@@ -117,7 +117,7 @@ final class MenuEdgeLine: UIView {
 
     @objc private func drag(_ gesture: UIPanGestureRecognizer) {
         let delta = gesture.translation(in: superview)
-        // 起拖时锁定方向，上下移动时即使手指偏向屏幕内也不会打开菜单。
+        // 起拖时锁定方向，上下移动时即使手指偏向屏幕内也不会打开菜单�?
         if gesture.state == .began {
             let motion = delta == .zero ? gesture.velocity(in: superview) : delta
             dragStart = abs(motion.y) > abs(motion.x) ? fraction : nil

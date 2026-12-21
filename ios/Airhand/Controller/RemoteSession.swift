@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-import Observation
+import Combine
 import UIKit
 
 struct VirtualDisplayStatus {
@@ -31,15 +31,11 @@ struct CursorState {
     var inFrame = false
 }
 
-/// 一个远程会话（看 / 操作一台设备）。连接、断线重连、等对方上线都在这里，界面只观察状态。
-///
+/// 一个远程会话（�?/ 操作一台设备）。连接、断线重连、等对方上线都在这里，界面只观察状态�?///
 /// * 第一次连接失败（控制码不对、对方不在线、要配对码……）：`.failed`，回到首页显示原因；
 /// * 连上之后断了：带着重连凭证自动重连（`.reconnecting`）；对方离线了就等它上线（`.waitingHost`）；
-/// * 对方断开了我们 / 换了控制码：`.ended`，不再重连。
-///
-/// 和 Android 的 RemoteSession.kt 是同一套逻辑。
-@Observable
-final class RemoteSession {
+/// * 对方断开了我�?/ 换了控制码：`.ended`，不再重连�?///
+/// �?Android �?RemoteSession.kt 是同一套逻辑�?final class RemoteSession: ObservableObject {
     enum Phase: Equatable {
         case connecting, live, reconnecting(Problem), waitingHost(Problem?), failed(Problem), ended(Problem), closed
 
@@ -54,110 +50,98 @@ final class RemoteSession {
     let code: String
     var server: String { client.address }
     var deviceId: String { deviceKey(server, code) }
-    private(set) var phase: Phase = .connecting
-    var hostName: String
-    private(set) var hostOs: String
-    private(set) var hello: HostHello?
-    private(set) var displays: [DisplayInfo] = []
-    private(set) var currentDisplay = 0
-    private(set) var extensionState: ExtensionState?
-    private(set) var virtualDisplay: VirtualDisplayStatus?
-    private(set) var extensionSize: ExtensionResolution?
-    private(set) var extensionRotatable = false
-    private(set) var extensionPositionSupported = false
-    private(set) var extensionShared = false
-    private(set) var encoder: EncoderInfo?
-    private(set) var stats: Stats?
-    /// 被控端的提示，按类别（capture / audio / permissions / other）各保留一条
-    private(set) var notices: [String: Notice] = [:]
-    private(set) var videoSize: CGSize?
-    private(set) var audioOn: Bool
-    private(set) var hostMute: Bool?
-    private(set) var hostMuteFailed = false
-    @ObservationIgnored private var hostMuteWanted = false
-    private(set) var avSyncOn: Bool
+    @Published private(set) var phase: Phase = .connecting
+    @Published var hostName: String
+    @Published private(set) var hostOs: String
+    @Published private(set) var hello: HostHello?
+    @Published private(set) var displays: [DisplayInfo] = []
+    @Published private(set) var currentDisplay = 0
+    @Published private(set) var extensionState: ExtensionState?
+    @Published private(set) var virtualDisplay: VirtualDisplayStatus?
+    @Published private(set) var extensionSize: ExtensionResolution?
+    @Published private(set) var extensionRotatable = false
+    @Published private(set) var extensionPositionSupported = false
+    @Published private(set) var extensionShared = false
+    @Published private(set) var encoder: EncoderInfo?
+    @Published private(set) var stats: Stats?
+    /// 被控端的提示，按类别（capture / audio / permissions / other）各保留一�?    @Published private(set) var notices: [String: Notice] = [:]
+    @Published private(set) var videoSize: CGSize?
+    @Published private(set) var audioOn: Bool
+    @Published private(set) var hostMute: Bool?
+    @Published private(set) var hostMuteFailed = false
+    private var hostMuteWanted = false
+    @Published private(set) var avSyncOn: Bool
     /// 锁定鼠标：一直只发移动了多少（被控端隐藏光标时会自动这样，这是手动打开的）
-    var mouseLock = false
-    private(set) var audioError: String?
-    private(set) var quality: Quality
-    /// 安全码（连上之后才有）：对方屏幕上显示的是同一个
-    private(set) var safety: String?
+    @Published var mouseLock = false
+    @Published private(set) var audioError: String?
+    @Published private(set) var quality: Quality
+    /// 安全码（连上之后才有）：对方屏幕上显示的是同一�?    @Published private(set) var safety: String?
     /// 被控端能不能接本机的麦克风（ready / busy / noDevice ...），nil：不支持
-    private(set) var micState: String?
-    private(set) var micOn = false
-    /// 对方的防窥模式（Hello 之后对方会说，之后有变化再说）。对方不支持（Linux、手机、旧版本）、还没说、
-    /// 重连的间隙里为 nil：不显示这个开关。整台被控端一个状态，别的控制端打开 / 关掉了这里也跟着变
-    private(set) var privacyState: PrivacyState?
-    /// 没能打开防窥的原因（英文技术信息，对方给的）
-    private(set) var privacyDetail: String?
-    /// 对方能不能接这里的手柄（Hello 之后对方会说，见 Gamepads.swift）。对方不能接（手机、旧版本）、还没说、
-    /// 重连的间隙里为 nil：不读手柄
-    private(set) var gamepadState: GamepadSupport?
+    @Published private(set) var micState: String?
+    @Published private(set) var micOn = false
+    /// 对方的防窥模式（Hello 之后对方会说，之后有变化再说）。对方不支持（Linux、手机、旧版本）、还没说�?    /// 重连的间隙里�?nil：不显示这个开关。整台被控端一个状态，别的控制端打开 / 关掉了这里也跟着�?    @Published private(set) var privacyState: PrivacyState?
+    /// 没能打开防窥的原因（英文技术信息，对方给的�?    @Published private(set) var privacyDetail: String?
+    /// 对方能不能接这里的手柄（Hello 之后对方会说，见 Gamepads.swift）。对方不能接（手机、旧版本）、还没说�?    /// 重连的间隙里�?nil：不读手�?    @Published private(set) var gamepadState: GamepadSupport?
     /// 对方插不上虚拟手柄的原因（英文技术信息）
-    private(set) var gamepadDetail: String?
-    /// 把这里的手柄插到对方电脑上（开关，默认开）
-    private(set) var gamepadEnabled = true
+    @Published private(set) var gamepadDetail: String?
+    /// 把这里的手柄插到对方电脑上（开关，默认开�?    @Published private(set) var gamepadEnabled = true
     /// 游戏让第 pad 个手柄震动（大、小马达 0-255；在会话的线程上）：界面交给 Gamepads
-    @ObservationIgnored var onRumble: ((Int, Int, Int) -> Void)?
+    var onRumble: ((Int, Int, Int) -> Void)?
     /// 让对方释放了所有按键（对方也把手柄放回了原位）：界面让 Gamepads 重新发一遍手柄现在的样子
-    @ObservationIgnored var onReleaseAll: (() -> Void)?
+    var onReleaseAll: (() -> Void)?
     /// 这里接着的手柄（会话界面建的，菜单里列出来）
-    @ObservationIgnored weak var gamepads: Gamepads?
-    /// 远端光标（UIKit 的画面直接观察，不经过 SwiftUI）
-    @ObservationIgnored var onCursor: ((CursorState) -> Void)?
-    @ObservationIgnored var onPhase: ((Phase) -> Void)?
-    @ObservationIgnored private(set) var cursor = CursorState()
+    weak var gamepads: Gamepads?
+    /// 远端光标（UIKit 的画面直接观察，不经�?SwiftUI�?    var onCursor: ((CursorState) -> Void)?
+    var onPhase: ((Phase) -> Void)?
+    private(set) var cursor = CursorState()
 
-    /// 对方的平台：连上之后以对方报告的为准，之前按系统名称猜
-    var os: OsKind {
+    /// 对方的平台：连上之后以对方报告的为准，之前按系统名称�?    var os: OsKind {
         if let p = hello?.platform, p != .unknown { return p }
         return OsKind.of(hostOs)
     }
 
-    /// 重连沿用当前模式；没有收到被控端的权限消息时不提供切换。
-    private(set) var requestedViewOnly: Bool
-    private(set) var viewOnlyLocked: Bool?
-    private(set) var viewOnlyPending = false
+    /// 重连沿用当前模式；没有收到被控端的权限消息时不提供切换�?    @Published private(set) var requestedViewOnly: Bool
+    @Published private(set) var viewOnlyLocked: Bool?
+    @Published private(set) var viewOnlyPending = false
     var viewOnly: Bool { requestedViewOnly || os == .ios }
     var viewOnlyLabel: String {
         L.t(os == .ios ? "view_only_host" : viewOnlyLocked == true ? "view_only_locked" : "view_only")
     }
 
-    @ObservationIgnored private weak var app: AppModel?
-    @ObservationIgnored private let client: ControllerClient
-    @ObservationIgnored private let saved: SavedDevice?
-    @ObservationIgnored private var resume: String?
-    @ObservationIgnored private var hostKey: String?
-    @ObservationIgnored private var pairing: String?
-    @ObservationIgnored private let wake = NSCondition()
-    @ObservationIgnored private var woken = false
-    @ObservationIgnored private var closed = false
-    @ObservationIgnored private var background = false
-    /// 远程画面不在屏幕上（回到了首页）：降到 5 fps，声音照常
-    @ObservationIgnored private var hidden = false
-    @ObservationIgnored private var connectedOnce = false
-    @ObservationIgnored private var handle: Int64 = 0
-    @ObservationIgnored private var sid: Int64 = -1
-    @ObservationIgnored private var cursorSlots: [Int: CursorState] = [:]
-    @ObservationIgnored let sync = AvSync()
-    @ObservationIgnored private(set) var decoder: VideoDecoder!
-    @ObservationIgnored private var audio: AudioPlayer?
-    @ObservationIgnored private let audioLock = NSLock()
-    @ObservationIgnored private var mic: MicCapture?
-    @ObservationIgnored private var micRequest: UUID?
-    @ObservationIgnored private var sender: InputSender!
-    @ObservationIgnored private var sentSettings: Quality?
-    @ObservationIgnored private var sentAudio = false
+    private weak var app: AppModel?
+    private let client: ControllerClient
+    private let saved: SavedDevice?
+    private var resume: String?
+    private var hostKey: String?
+    private var pairing: String?
+    private let wake = NSCondition()
+    private var woken = false
+    private var closed = false
+    private var background = false
+    /// 远程画面不在屏幕上（回到了首页）：降�?5 fps，声音照�?    private var hidden = false
+    private var connectedOnce = false
+    private var handle: Int64 = 0
+    private var sid: Int64 = -1
+    private var cursorSlots: [Int: CursorState] = [:]
+    let sync = AvSync()
+    private(set) var decoder: VideoDecoder!
+    private var audio: AudioPlayer?
+    private let audioLock = NSLock()
+    private var mic: MicCapture?
+    private var micRequest: UUID?
+    private var sender: InputSender!
+    private var sentSettings: Quality?
+    private var sentAudio = false
     /// 要防窥模式（开关）：重连时在连接选项里带上，对方就一直保持着。跟着对方说的状态变。只在主线程上用
-    @ObservationIgnored private var privacyWanted = false
-    @ObservationIgnored private var zoomShown: CGSize?
-    @ObservationIgnored private var zoomWanted: CGSize?
-    @ObservationIgnored private var zoomWork: DispatchWorkItem?
-    @ObservationIgnored private var frameLimit: (Codec, Int)?
-    @ObservationIgnored private var handlerIds: [UUID] = []
-    @ObservationIgnored private var grantName = ""
-    @ObservationIgnored private var grantOs = ""
-    @ObservationIgnored var onClipboardFiles: ((Int64, [JSON]) -> Void)?
+    private var privacyWanted = false
+    private var zoomShown: CGSize?
+    private var zoomWanted: CGSize?
+    private var zoomWork: DispatchWorkItem?
+    private var frameLimit: (Codec, Int)?
+    private var handlerIds: [UUID] = []
+    private var grantName = ""
+    private var grantOs = ""
+    var onClipboardFiles: ((Int64, [JSON]) -> Void)?
 
     init(app: AppModel, code: String, forgetKey: Bool, pairing: String?, viewOnly: Bool,
          extensionSize: ExtensionResolution?) {
@@ -175,8 +159,7 @@ final class RemoteSession {
         hostOs = saved?.hostOs ?? ""
         audioOn = app.settings.audio
         avSyncOn = app.settings.avSync
-        // 握手和 Hello 后使用同一套偏好，避免先按 H.264 启动再马上重建编解码器。
-        let codec = Self.preferredCodec(local: VideoDecoder.decodable, preferred: Codec.fromWire(app.settings.codec))
+        // 握手�?Hello 后使用同一套偏好，避免先按 H.264 启动再马上重建编解码器�?        let codec = Self.preferredCodec(local: VideoDecoder.decodable, preferred: Codec.fromWire(app.settings.codec))
         quality = Preset.of(app.settings.preset).quality(codec)
         decoder = VideoDecoder(sync: sync, requestKeyframe: { [weak self] in
             self?.command { Commands.keyframe($0) }
@@ -185,8 +168,7 @@ final class RemoteSession {
             guard let self, !self.viewOnly else { return }
             self.command { Commands.input($0, events) }
         }
-        // 只在新建会话时读偏好。重连沿用这次连接的实际开关。
-        if !viewOnly && extensionSize == nil {
+        // 只在新建会话时读偏好。重连沿用这次连接的实际开关�?        if !viewOnly && extensionSize == nil {
             privacyWanted = saved?.autoPrivacy == true
             hostMuteWanted = saved?.autoHostMute == true
         }
@@ -194,7 +176,7 @@ final class RemoteSession {
 
     func start() {
         handlerIds.append(client.onHostOnline { [weak self] c in if c == self?.code { self?.signal() } })
-        var was: ServerState?
+        @Published var was: ServerState?
         handlerIds.append(client.onServer { [weak self] s in
             if s.isConnected, was?.isConnected != true { self?.signal() }
             was = s
@@ -246,8 +228,7 @@ final class RemoteSession {
             }
             if closed { break }
             let h = client.handle
-            // 画质、显示器、防窥这些状态都在主线程上改：在主线程上读
-            let (settings, privacy, size, route, only) = DispatchQueue.main.sync {
+            // 画质、显示器、防窥这些状态都在主线程上改：在主线程上�?            let (settings, privacy, size, route, only) = DispatchQueue.main.sync {
                 (currentSettings(), privacyWanted, extensionSize, app?.settings.route ?? .auto, requestedViewOnly)
             }
             sentSettings = settings
@@ -316,7 +297,7 @@ final class RemoteSession {
         }
     }
 
-    /// 等到连上服务器。返回 nil 表示连上了；第一次连接时等不到就返回原因
+    /// 等到连上服务器。返�?nil 表示连上了；第一次连接时等不到就返回原因
     private func waitServer(_ limit: Double) -> Problem? {
         let start = Date()
         while !closed {
@@ -374,7 +355,7 @@ final class RemoteSession {
         setPhase(.live)
     }
 
-    /// 读会话数据直到会话结束。返回 (原因, 是否重连)；用户关闭时返回 nil
+    /// 读会话数据直到会话结束。返�?(原因, 是否重连)；用户关闭时返回 nil
     private func pump(_ h: Int64, _ s: UInt32) -> (problem: Problem, retry: Bool)? {
         while !closed {
             if client.handle != h { return (Problem(kind: "serverLost", detail: "connection restarted"), true) }
@@ -416,7 +397,7 @@ final class RemoteSession {
                 })
             case Media.cursor:
                 let c = Media.cursor(raw)
-                var shape: CursorState?
+                @Published var shape: CursorState?
                 if let sh = c.shape {
                     if let img = Self.cursorImage(raw, sh.w, sh.h) {
                         shape = CursorState(visible: c.visible, image: img, hotX: sh.hx, hotY: sh.hy)
@@ -443,7 +424,7 @@ final class RemoteSession {
         }
     }
 
-    @ObservationIgnored private var videoSizeCache: CGSize?
+    private var videoSizeCache: CGSize?
 
     private func handleEvent(_ e: JSON) {
         switch e.str("type") {
@@ -507,8 +488,7 @@ final class RemoteSession {
                 case "captureFailed": m["capture"] = n
                 case "audioFailed": m["audio"] = n
                 case "missingPermissions": m["permissions"] = (!n.screen && !n.input) ? nil : n
-                // 对方 Mac 走 Wi-Fi、AWDL 开着：插上网线、暂停了 AWDL 时撤下
-                case "awdl": m["awdl"] = n.active ? n : nil
+                // 对方 Mac �?Wi-Fi、AWDL 开着：插上网线、暂停了 AWDL 时撤�?                case "awdl": m["awdl"] = n.active ? n : nil
                 default: m[n.kind] = n
                 }
                 self.notices = m
@@ -581,10 +561,8 @@ final class RemoteSession {
                 if state == .screenOnly, was != state { self.app?.show(L.t("privacy_screen_only")) }
                 if requested, state == .notAllowed { self.app?.show(L.t("privacy_not_allowed")) }
                 if requested, state == .off { self.app?.show(L.t("privacy_not_started")) }
-                // 没能打开（Windows 换虚拟显示器要几秒，用户可能已经关了菜单）：提示一下
-                if state == .failed, was != .failed { self.app?.show(L.t("privacy_failed", detail ?? "—")) }
-                // 自动开启或重连时尝试过才带原因，单纯缺权限或驱动不打扰。
-                if state == .unavailable, requested || detail != nil, was != state || previousDetail != detail {
+                // 没能打开（Windows 换虚拟显示器要几秒，用户可能已经关了菜单）：提示一�?                if state == .failed, was != .failed { self.app?.show(L.t("privacy_failed", detail ?? "�?)) }
+                // 自动开启或重连时尝试过才带原因，单纯缺权限或驱动不打扰�?                if state == .unavailable, requested || detail != nil, was != state || previousDetail != detail {
                     self.app?.show(L.t(self.os == .mac ? "privacy_unavailable_mac" : "privacy_unavailable"))
                 }
             }
@@ -643,8 +621,7 @@ final class RemoteSession {
 
     // ───────────────────────────── 命令 ─────────────────────────────
 
-    /// 给当前会话发命令。没连上时丢掉
-    func command(_ make: @escaping (UInt32) -> JSON) {
+    /// 给当前会话发命令。没连上时丢�?    func command(_ make: @escaping (UInt32) -> JSON) {
         let h = handle
         let s = sid
         guard h != 0, s >= 0, !closed else { return }
@@ -660,8 +637,7 @@ final class RemoteSession {
         if events.contains(where: { $0.str("type") == "releaseAll" }) { onReleaseAll?() }
     }
 
-    /// 这里的手柄的输入（Gamepads 拼好的）。`now=false` 的和后面的合并
-    func gamepad(_ events: [JSON], now: Bool) {
+    /// 这里的手柄的输入（Gamepads 拼好的）。`now=false` 的和后面的合�?    func gamepad(_ events: [JSON], now: Bool) {
         if !viewOnly, phase == .live, gamepadEnabled { sender.send(events, now: now) }
     }
 
@@ -679,7 +655,7 @@ final class RemoteSession {
         sendSettings()
     }
 
-    /// 画面放大了 / 缩回去了：放大时向对方要放大后看得清的分辨率，手指停下来一会儿才发
+    /// 画面放大�?/ 缩回去了：放大时向对方要放大后看得清的分辨率，手指停下来一会儿才发
     func setZoom(_ zoomed: Bool, shown: CGSize) {
         let want = zoomed ? shown : nil
         if want == zoomWanted { return }
@@ -693,8 +669,7 @@ final class RemoteSession {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: w)
     }
 
-    /// 双方都支持的编码格式（对方能编码、本机能硬件解码），压缩率从高到低
-    var usableCodecs: [Codec] { Codec.priority.filter { (hello?.codecs ?? []).contains($0) && VideoDecoder.decodable.contains($0) } }
+    /// 双方都支持的编码格式（对方能编码、本机能硬件解码），压缩率从高到�?    var usableCodecs: [Codec] { Codec.priority.filter { (hello?.codecs ?? []).contains($0) && VideoDecoder.decodable.contains($0) } }
 
     private func pickCodec(_ host: [Codec]) -> Codec {
         Self.preferredCodec(local: VideoDecoder.decodable, host: host, preferred: Codec.fromWire(app?.settings.codec))
@@ -705,8 +680,7 @@ final class RemoteSession {
         return Codec.priority.first { local.contains($0) && host.contains($0) } ?? .h264
     }
 
-    /// 选编码格式（nil = 自动）：记进设置，以后的会话也用它
-    func setCodec(_ c: Codec?) {
+    /// 选编码格式（nil = 自动）：记进设置，以后的会话也用�?    func setCodec(_ c: Codec?) {
         app?.settings.codec = c?.wire ?? ""
         guard let host = hello?.codecs else { return }
         let next = pickCodec(host)
@@ -750,8 +724,7 @@ final class RemoteSession {
         guard phase == .live, sid >= 0, !closed, extensionSize == nil, os != .ios,
               viewOnlyLocked == false, !viewOnlyPending, on != viewOnly else { return }
         viewOnlyPending = true
-        // 先停止操作，恢复控制必须等对方确认。
-        if on { applyViewOnly(true) }
+        // 先停止操作，恢复控制必须等对方确认�?        if on { applyViewOnly(true) }
         command { Commands.viewOnly($0, on) }
     }
 
@@ -797,16 +770,14 @@ final class RemoteSession {
             let token = sync.reset()
             do {
                 let player = try AudioPlayer(sync: sync, token: token) { [weak self] player, error in
-                    // 引擎启停和换设备的结果异步回到主线程，忽略重连前的旧播放器。
-                    guard let self, self.audioLock.withLock({ self.audio === player }) else { return }
+                    // 引擎启停和换设备的结果异步回到主线程，忽略重连前的旧播放器�?                    guard let self, self.audioLock.withLock({ self.audio === player }) else { return }
                     self.audioError = error
                 }
                 audio = player
                 sync.setEnabled(avSyncOn)
                 AudioIO.shared.start(player)
             } catch {
-                // 初始化失败不能同步回调再取 audioLock，否则连收画面的线程也会卡住。
-                sync.setEnabled(false)
+                // 初始化失败不能同步回调再�?audioLock，否则连收画面的线程也会卡住�?                sync.setEnabled(false)
                 audioLock.unlock()
                 decoder.refreshTiming()
                 main { self.audioError = String(describing: error) }
@@ -832,7 +803,7 @@ final class RemoteSession {
         }
     }
 
-    // ── 麦克风 ──
+    // ── 麦克�?──
 
     /// 打开 / 关闭本机麦克风（转发给被控端，它那边的程序当作一个麦克风用）
     func setMic(_ on: Bool) {
@@ -889,8 +860,7 @@ final class RemoteSession {
 
     // ── 防窥模式 ──
 
-    /// 打开 / 关闭对方的防窥模式。实际保护范围由对方的 privacy 状态说明。
-    /// 先显示成正在打开 / 已关闭，对方换好了再说（Windows 换成虚拟显示器要几秒）。对方还没说它的状态时只记下来
+    /// 打开 / 关闭对方的防窥模式。实际保护范围由对方�?privacy 状态说明�?    /// 先显示成正在打开 / 已关闭，对方换好了再说（Windows 换成虚拟显示器要几秒）。对方还没说它的状态时只记下来
     func setPrivacy(_ on: Bool) {
         guard !viewOnly, extensionSize == nil else { return }
         if let s = privacyState, !s.usable { return }
@@ -903,8 +873,7 @@ final class RemoteSession {
 
     // ── 其他 ──
 
-    /// 系统操作（只有对方在 Hello 里列出的才发）
-    func system(_ a: SystemAction) {
+    /// 系统操作（只有对方在 Hello 里列出的才发�?    func system(_ a: SystemAction) {
         if hello?.actions.contains(a) == true { input([Input.system(a)]) }
     }
 
@@ -923,8 +892,7 @@ final class RemoteSession {
     }
 
     /// 把本机的文件放进对方的剪贴板（对方粘贴时才传）。文件描述符不管成不成都归这里：
-    /// 交给 Rust 就由 Rust 关（出错时也是），没连着时在这里关
-    func offerFiles(_ files: [JSON]) -> Bool {
+    /// 交给 Rust 就由 Rust 关（出错时也是），没连着时在这里�?    func offerFiles(_ files: [JSON]) -> Bool {
         let h = handle
         let s = sid
         guard !viewOnly, h != 0, s >= 0, !closed else {
@@ -943,8 +911,7 @@ final class RemoteSession {
         sendSettings()
     }
 
-    /// 画面不在屏幕上（应用切到后台）：降到很低的帧率，回来时恢复
-    func setBackground(_ bg: Bool) {
+    /// 画面不在屏幕上（应用切到后台）：降到很低的帧率，回来时恢�?    func setBackground(_ bg: Bool) {
         if background == bg { return }
         background = bg
         applyBackground()
@@ -958,8 +925,7 @@ final class RemoteSession {
         } else if audioOn {
             startAudio()
         }
-        // 回到前台：系统可能已经让解码器失效了，从关键帧重新开始
-        if !background { decoder.restart() }
+        // 回到前台：系统可能已经让解码器失效了，从关键帧重新开�?        if !background { decoder.restart() }
     }
 
     func close() {
@@ -978,7 +944,7 @@ final class RemoteSession {
         if case .failed = phase {} else { phase = .closed }
     }
 
-    /// 光标形状：头后面的 RGBA（非预乘）→ CGImage
+    /// 光标形状：头后面�?RGBA（非预乘）→ CGImage
     static func cursorImage(_ b: UnsafeRawBufferPointer, _ w: Int, _ h: Int) -> CGImage? {
         let o = Media.headerLen(b)
         guard w > 0, h > 0, w <= 256, h <= 256, b.count >= o + w * h * 4 else { return nil }
@@ -990,12 +956,10 @@ final class RemoteSession {
     }
 }
 
-/// 向对方要多大的画面（被控端只认“短边上限”），和 Android 的 VideoFit 一样
-enum VideoFit {
+/// 向对方要多大的画面（被控端只认“短边上限”），和 Android �?VideoFit 一�?enum VideoFit {
     static let zoomSteps = [720, 1080, 1440, 2160]
 
-    /// 双指放大之后要的短边上限（按档位往上取，够到对方屏幕的短边就是原始分辨率 0）
-    static func zoomMaxShort(_ srcW: Int, _ srcH: Int, _ shownW: CGFloat, _ shownH: CGFloat) -> Int {
+    /// 双指放大之后要的短边上限（按档位往上取，够到对方屏幕的短边就是原始分辨�?0�?    static func zoomMaxShort(_ srcW: Int, _ srcH: Int, _ shownW: CGFloat, _ shownH: CGFloat) -> Int {
         let short = min(srcW, srcH)
         guard short > 0, shownW > 0, shownH > 0 else { return 0 }
         let need = CGFloat(short) * min(shownW / CGFloat(srcW), shownH / CGFloat(srcH)) / 1.04

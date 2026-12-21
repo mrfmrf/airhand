@@ -1,24 +1,24 @@
 import CoreGraphics
 import Foundation
 
-/// 把手指的动作变成远端的鼠标操作（纯逻辑，和 Android 的 Gestures.kt 是同一套规则）。
+/// 把手指的动作变成远端的鼠标操作（纯逻辑，和 Android �?Gestures.kt 是同一套规则）�?
 ///
-/// **触控板**（默认用于电脑）：单指滑动移动指针（慢速精细、快速加速）；单击 = 左键，双击 = 双击；
-/// 长按后原地松手 = 右键，长按后滑动 = 按住左键拖动；双指点击 = 右键；双指拖动 = 滚动（松手后惯性）；双指捏合 = 放大画面。
-/// **触屏**：点哪里就是哪里；长按 = 右键；单指拖动 = 按住左键拖动；双指拖动 = 滚动；双指捏合 = 放大 / 移动画面。
-/// **多点触摸**（对方是手机，能接收触摸）：每个手指原样传过去。
-/// **直通**（对方是手机，不能接收多点触摸）：一个手指传过去，双指只缩放本机的画面。
-/// 三指点击 = 打开 / 收起键盘。
+/// **触控�?*（默认用于电脑）：单指滑动移动指针（慢速精细、快速加速）；单�?= 左键，双�?= 双击�?
+/// 长按后原地松�?= 右键，长按后滑动 = 按住左键拖动；双指点�?= 右键；双指拖�?= 滚动（松手后惯性）；双指捏�?= 放大画面�?
+/// **触屏**：点哪里就是哪里；长�?= 右键；单指拖�?= 按住左键拖动；双指拖�?= 滚动；双指捏�?= 放大 / 移动画面�?
+/// **多点触摸**（对方是手机，能接收触摸）：每个手指原样传过去�?
+/// **直�?*（对方是手机，不能接收多点触摸）：一个手指传过去，双指只缩放本机的画面�?
+/// 三指点击 = 打开 / 收起键盘�?
 /// **相对移动**（`relative`：被控端的光标隐藏了或者锁定了鼠标）：只发移动了多少；
-/// **转视角**（`lookGain`：开着游戏按键）：拖动只转视角，不加速，乘上灵敏度。
+/// **转视�?*（`lookGain`：开着游戏按键）：拖动只转视角，不加速，乘上灵敏度�?
 final class Gestures {
     protocol Out: AnyObject {
-        /// 视图坐标 → 远端归一化坐标（0..1）；还没有画面时返回 nil
+        /// 视图坐标 �?远端归一化坐标（0..1）；还没有画面时返回 nil
         func toRemote(_ p: CGPoint) -> CGPoint?
         /// 画面在视图里的大小（放大后变大）
         func contentSize() -> CGSize
         func move(_ nx: CGFloat, _ ny: CGFloat)
-        /// 相对移动：移动了画面宽 / 高的多少
+        /// 相对移动：移动了画面�?/ 高的多少
         func delta(_ nx: CGFloat, _ ny: CGFloat)
         func button(_ b: String, _ down: Bool)
         func wheel(_ dx: Int, _ dy: Int)
@@ -65,7 +65,7 @@ final class Gestures {
     private var startX: CGFloat = 0, startY: CGFloat = 0, startT: Double = 0
     private var lastX: CGFloat = 0, lastY: CGFloat = 0, lastT: Double = 0
     private var moved = false, touchRightClicked = false, dragging = false, looking = false
-    /// 虚拟鼠标按着时，画面上的手指只移动指针；先松开鼠标也不再触发点击。
+    /// 虚拟鼠标按着时，画面上的手指只移动指针；先松开鼠标也不再触发点击�?
     private var moveOnly = false
     var virtualButtonHeld = false {
         didSet {
@@ -90,11 +90,11 @@ final class Gestures {
     private var touchPos: [Int: CGPoint] = [:]
 
     static let longPressMs = 450.0, tapMs = 350.0, twoTapMs = 300.0, threeTapMs = 400.0, passthroughDelayMs = 60.0
-    /// 双指滚动：每点多少滚轮单位（120 = 一格，约 13 点一格，和 Android 上约 40 像素一格差不多）
+    /// 双指滚动：每点多少滚轮单位（120 = 一格，�?13 点一格，�?Android 上约 40 像素一格差不多�?
     static let wheelPerPx: CGFloat = 9
     private static let frameMs: CGFloat = 16, flingMin: CGFloat = 0.6, flingStop: CGFloat = 0.05, flingDecay: CGFloat = 0.93
 
-    /// 指针加速：慢慢移动时精细（0.7×），快速划过时更远（最多 2.4×）
+    /// 指针加速：慢慢移动时精细（0.7×），快速划过时更远（最�?2.4×�?
     static func accel(_ pxPerMs: CGFloat) -> CGFloat { min(2.4, max(0.7, 0.7 + (pxPerMs - 0.2) * 0.9)) }
 
     private func after(_ ms: Double, _ f: @escaping () -> Void) -> DispatchWorkItem {
@@ -156,7 +156,7 @@ final class Gestures {
         longTimer = nil
         guard kind == .one, !moved, !turning, !moveOnly, let out else { return }
         out.haptic()
-        // 触控板长按只振动提示，按触摸事件的时间判断拖动或右键，不依赖计时器准时回调。
+        // 触控板长按只振动提示，按触摸事件的时间判断拖动或右键，不依赖计时器准时回调�?
         if mode == .touch {
             touchRightClicked = true
             out.ripple(CGPoint(x: startX, y: startY))
@@ -227,7 +227,7 @@ final class Gestures {
             switch mode {
             case .trackpad:
                 if !moveOnly && t - startT >= Self.tapMs && !turning {
-                    // 从指针当前位置直接按下左键，不能先单击，否则会取消文件多选。
+                    // 从指针当前位置直接按下左键，不能先单击，否则会取消文件多选�?
                     if !relative { out.move(cursorX, cursorY) }
                     out.button("left", true)
                     dragging = true

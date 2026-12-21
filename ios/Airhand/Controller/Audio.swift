@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 import os
 
-/// 一个 Opus 包（48 kHz 立体声，20 ms），带着采集时间和到达时刻（抖动缓冲据此量晚到量）
+/// 一�?Opus 包（48 kHz 立体声，20 ms），带着采集时间和到达时刻（抖动缓冲据此量晚到量�?
 struct AudioPacket {
     var start: Bool
     var ptsUs: Int64
@@ -10,13 +10,13 @@ struct AudioPacket {
     var arrivedNs: Int64
 }
 
-/// 声音的输入输出：一个 AVAudioEngine 同时负责播放对方的声音和录本机的麦克风
+/// 声音的输入输出：一�?AVAudioEngine 同时负责播放对方的声音和录本机的麦克�?
 /// （同一个引擎才能做回声消除：对方的声音从扬声器放出来，不会再被录回去）
 final class AudioIO {
     static let shared = AudioIO()
     private enum InputError: Error { case invalidFormat }
 
-    // 配置、设备变更和启停都在同一条队列上。实时回调只读延迟和当前图绑定的播放器。
+    // 配置、设备变更和启停都在同一条队列上。实时回调只读延迟和当前图绑定的播放器�?
     private let queue = DispatchQueue(label: "airhand.audio.io")
     private var engine: AVAudioEngine?
     private var changes: NSObjectProtocol?
@@ -31,7 +31,7 @@ final class AudioIO {
             let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
             self?.queue.async { [weak self] in
                 self?.updateLatency()
-                // setCategory 自己也会触发通知，不能在每次路由变化后都重建引擎。
+                // setCategory 自己也会触发通知，不能在每次路由变化后都重建引擎�?
                 if reason == AVAudioSession.RouteChangeReason.newDeviceAvailable.rawValue {
                     self?.resumeIfNeeded()
                 }
@@ -72,7 +72,7 @@ final class AudioIO {
                 try configure()
             } catch {
                 self.mic = nil
-                restart() // 录音启动失败也要恢复原来的播放
+                restart() // 录音启动失败也要恢复原来的播�?
                 throw error
             }
         }
@@ -142,8 +142,8 @@ final class AudioIO {
         player?.report(nil)
     }
 
-    // 访问一次 inputNode 就可能让引擎一直要求录音。只播放时必须用没碰过输入节点的新图，
-    // 即使系统已授予麦克风权限，也不能在 .playback 下查询输入格式、移除 tap 或检查回声消除。
+    // 访问一�?inputNode 就可能让引擎一直要求录音。只播放时必须用没碰过输入节点的新图�?
+    // 即使系统已授予麦克风权限，也不能�?.playback 下查询输入格式、移�?tap 或检查回声消除�?
     func makeEngine(player: AudioPlayer?, mic: MicCapture?) throws -> AVAudioEngine {
         let engine = AVAudioEngine()
         let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
@@ -178,7 +178,7 @@ final class AudioIO {
     }
 }
 
-/// Opus 解码 → 自适应 PCM 抖动缓冲 → 声卡（和 Android 的 AudioPlayer.kt 一样）
+/// Opus 解码 �?自适应 PCM 抖动缓冲 �?声卡（和 Android �?AudioPlayer.kt 一样）
 final class AudioPlayer {
     private let sync: AvSync
     private let token: Int64
@@ -230,7 +230,7 @@ final class AudioPlayer {
         #endif
         // 第一包会裁掉编码器前瞻：裁掉的是开头的采样
         let skipped = max(960 - frames, 0)
-        // 在解码队列取同步目标，声卡的实时回调不必每次都等视频统计的锁。
+        // 在解码队列取同步目标，声卡的实时回调不必每次都等视频统计的锁�?
         let extra = sync.extraMs
         decoder.pcm.withUnsafeBufferPointer { pcm in
             os_unfair_lock_lock(&lock)
@@ -257,7 +257,7 @@ final class AudioPlayer {
     }
 }
 
-/// 本机麦克风 → 48 kHz 单声道 → Opus（32 kbps，每包 20 ms）→ 声音包，交给被控端的虚拟麦克风
+/// 本机麦克�?�?48 kHz 单声�?�?Opus�?2 kbps，每�?20 ms）→ 声音包，交给被控端的虚拟麦克�?
 final class MicCapture {
     private let deliver: (Data) -> Void
     fileprivate let onFailure: (MicCapture) -> Void
@@ -297,7 +297,7 @@ final class MicCapture {
         guard let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: cap) else { return }
         var given = false
         var err: NSError?
-        converter.convert(to: out, error: &err) { _, status in
+        converter.convert(to: out, error: &err) { status in
             if given {
                 status.pointee = .noDataNow
                 return nil

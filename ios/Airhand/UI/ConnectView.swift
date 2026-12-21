@@ -43,8 +43,7 @@ extension SavedDevice {
 }
 
 extension ExtensionResolution {
-    /// nativeBounds 始终按竖屏报告，按当前屏幕方向排列宽高。
-    @MainActor static func localScreen(_ display: UIScreen? = nil) -> Self {
+    /// nativeBounds 始终按竖屏报告，按当前屏幕方向排列宽高�?    @MainActor static func localScreen(_ display: UIScreen? = nil) -> Self {
         let screen = display ?? UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.screen }.first ?? UIScreen.main
         let px = screen.nativeBounds.size
         return Self(width: Int(px.width), height: Int(px.height)).oriented(screen.bounds.width > screen.bounds.height)
@@ -80,11 +79,10 @@ struct ExtensionPositionPicker: View {
     }
 }
 
-/// 首页（远程）：输入 6 位控制码，或者从“我的设备”里点一下就连
-struct ConnectView: View {
-    @Bindable var app: AppModel
+/// 首页（远程）：输�?6 位控制码，或者从“我的设备”里点一下就�?struct ConnectView: View {
+    @ObservedObject var app: AppModel
     @State private var digits = ""
-    @FocusState private var focused: Bool
+    @State private var focused = false
     @State private var renaming: SavedDevice?
     @State private var newName = ""
     @State private var deleting: SavedDevice?
@@ -121,11 +119,12 @@ struct ConnectView: View {
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
             }
-            .scrollDismissesKeyboard(.interactively)
             .background(background)
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationBarHidden(true)
         }
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in measuredScreen = screenResolution }
+        .background(GeometryReader { proxy in
+            Color.clear.onAppear { measuredScreen = proxy.size }.onChange(of: proxy.size) { measuredScreen = proxy.size }
+        })
         .onChange(of: app.controller.address) { digits = ""; focused = false; sizeError = false }
         .alert(L.t("rename"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField(L.t("device_name_placeholder"), text: $newName)
@@ -135,23 +134,21 @@ struct ConnectView: View {
             }
             Button(L.t("cancel"), role: .cancel) { renaming = nil }
         }
-        .confirmationDialog(L.t("device_delete_title"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible, presenting: deleting) { d in
-            Button(L.t("delete"), role: .destructive) { delete(d) }
-        } message: { d in
-            Text(L.t("device_delete_text", d.title))
+        .alert(L.t("device_delete_title"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
+            Button(L.t("delete"), role: .destructive) { if let d = deleting { delete(d) } }
+        } message: {
+            if let d = deleting { Text(L.t("device_delete_text", d.title)) }
         }
-        .confirmationDialog(L.t("disconnect_title"),
-                            isPresented: Binding(get: { closingTerminal != nil }, set: { if !$0 { closingTerminal = nil } }),
-                            titleVisibility: .visible, presenting: closingTerminal) { t in
-            Button(L.t("disconnect")) { app.closeTerminal(t) }
-        } message: { t in
+        .alert(L.t("disconnect_title"),
+               isPresented: Binding(get: { closingTerminal != nil }, set: { if !$0 { closingTerminal = nil } })) {
+            Button(L.t("disconnect")) { if let t = closingTerminal { app.closeTerminal(t) } }
+        } message: {
+            if let t = closingTerminal { Text(L.t("terminal_desktop_text", t.server, t.code)) }
             Text(L.t("terminal_close_all_text", t.hostName, t.tabs.count))
         }
     }
 
-    /// 终端还开着（连着或者在重连）：首页上显示它的卡片，点一下回去
-    private static func showsCard(_ t: TerminalSession) -> Bool {
+    /// 终端还开着（连着或者在重连）：首页上显示它的卡片，点一下回�?    private static func showsCard(_ t: TerminalSession) -> Bool {
         switch t.phase {
         case .live, .reconnecting, .ended: return true
         case .waitingHost: return t.presented
@@ -173,7 +170,7 @@ struct ConnectView: View {
         HStack(alignment: .center) {
             HStack(spacing: 10) {
                 Image("Logo").resizable().frame(width: 34, height: 34).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                Text("Airhand").font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(Theme.text)
+                Text("Airhand").font(.system(size: 28, weight: .bold, design: .rounded)).foregroundColor(Theme.text)
             }
             Spacer()
             ServerPill(app: app)
@@ -184,8 +181,8 @@ struct ConnectView: View {
     private var setupCard: some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                Label(L.t("setup_server_title"), systemImage: "server.rack").font(.headline).foregroundStyle(Theme.text)
-                Text(L.t("setup_server_body")).font(.subheadline).foregroundStyle(Theme.sub)
+                Label(L.t("setup_server_title"), systemImage: "server.rack").font(.headline).foregroundColor(Theme.text)
+                Text(L.t("setup_server_body")).font(.subheadline).foregroundColor(Theme.sub)
                 Button(L.t("go_settings")) { app.tab = .settings }.buttonStyle(SecondaryButtonStyle(tint: Theme.c3))
             }
         }
@@ -200,28 +197,28 @@ struct ConnectView: View {
             HStack(spacing: 12) {
                 DeviceIcon(os: s.os, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(cardName(s.hostName, server: s.server)).font(.headline).foregroundStyle(.white)
+                    Text(cardName(s.hostName, server: s.server)).font(.headline).foregroundColor(.white)
                     Text(L.t(s.viewOnly ? "view_only" : s.extensionSize != nil ? "extension_mode" : "session_live_card"))
-                        .font(.caption).foregroundStyle(.white.opacity(0.8))
+                        .font(.caption).foregroundColor(.white.opacity(0.8))
                 }
                 Spacer()
-                Image(systemName: "arrow.up.left.and.arrow.down.right").foregroundStyle(.white)
+                Image(systemName: "arrow.up.left.and.arrow.down.right").foregroundColor(.white)
             }
             .padding(14)
-            .background(Theme.gradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Theme.gradient).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
     }
 
-    /// 终端还开着：点一下回到终端，右边的 × 断开连接并保留终端（先问一下）
+    /// 终端还开着：点一下回到终端，右边�?× 断开连接并保留终端（先问一下）
     private func terminalCard(_ t: TerminalSession) -> some View {
         HStack(spacing: 4) {
             Button { app.showTerminal(t) } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "terminal").font(.title2).foregroundStyle(.white).frame(width: 40, height: 40)
+                    Image(systemName: "terminal").font(.title2).foregroundColor(.white).frame(width: 40, height: 40)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(cardName(t.hostName, server: t.server)).font(.headline).foregroundStyle(.white)
-                        Text(terminalStatus(t)).font(.caption).foregroundStyle(.white.opacity(0.8))
+                        Text(cardName(t.hostName, server: t.server)).font(.headline).foregroundColor(.white)
+                        Text(terminalStatus(t)).font(.caption).foregroundColor(.white.opacity(0.8))
                     }
                     Spacer(minLength: 0)
                 }
@@ -229,14 +226,14 @@ struct ConnectView: View {
                 .contentShape(Rectangle())
             }
             Button { closingTerminal = t } label: {
-                Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.white.opacity(0.85))
+                Image(systemName: "xmark.circle.fill").font(.title3).foregroundColor(.white.opacity(0.85))
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .accessibilityLabel(L.t("terminal_disconnect"))
         }
         .buttonStyle(.plain)
         .padding(.leading, 14).padding(.trailing, 8)
-        .background(Theme.gradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Theme.gradient).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private func terminalStatus(_ t: TerminalSession) -> String {
@@ -247,7 +244,7 @@ struct ConnectView: View {
         }
     }
 
-    // ── 控制码 ──
+    // ── 控制�?──
 
     private var connecting: Bool { app.connectingCode != nil && app.connectingCode == Code.parse(digits) }
     private var connectingTerminal: Bool { app.terminal(onSelectedServer: digits)?.phase == .connecting }
@@ -315,7 +312,7 @@ struct ConnectView: View {
             }
             ExtensionPositionPicker(selection: $position)
             Text(L.t(sizeError ? "extension_invalid" : ConnectMode.extend.hint))
-                .font(.footnote).foregroundStyle(sizeError ? Theme.bad : Theme.sub)
+                .font(.footnote).foregroundColor(sizeError ? Theme.bad : Theme.sub)
         }
     }
 
@@ -346,7 +343,7 @@ struct ConnectView: View {
 
     private var codeActions: some View {
         HStack(spacing: 8) {
-            Text(L.t("connect_hint")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.text)
+            Text(L.t("connect_hint")).font(.subheadline.weight(.medium)).foregroundColor(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if formBusy {
@@ -369,7 +366,7 @@ struct ConnectView: View {
                 }
                 .labelStyle(.titleAndIcon)
                 .buttonBorderShape(.roundedRectangle(radius: 12))
-                .tint(Theme.cardHi)
+                .accentColor(Theme.cardHi)
             }
         }
         .frame(minHeight: 44)
@@ -405,25 +402,24 @@ struct ConnectView: View {
                     resolutionFields.disabled(formBusy)
                 } else {
                     Text(L.t(app.settings.codeMode.hint))
-                        .font(.footnote).foregroundStyle(Theme.sub).fixedSize(horizontal: false, vertical: true)
+                        .font(.footnote).foregroundColor(Theme.sub).fixedSize(horizontal: false, vertical: true)
                 }
                 codeActions
                 CodeBoxes(digits: digits, focused: focused, error: app.connectError != nil)
                     .contentShape(Rectangle())
                     .onTapGesture { focused = true }
                     .overlay {
-                        TextField("", text: $digits)
-                            .accessibilityLabel(L.t("connect_title"))
-                            .keyboardType(.numberPad)
-                            .textContentType(.oneTimeCode)
-                            .focused($focused)
+                        FocusableTextField(text: $digits, isFocused: $focused,
+                                           keyboardType: .numberPad,
+                                           textContentType: .oneTimeCode,
+                                           onChange: onDigits,
+                                           label: L.t("connect_title"))
                             .opacity(0.01)
-                            .onChange(of: digits) { _, v in onDigits(v) }
                     }
                     .disabled(formBusy)
                 if let e = app.connectError {
                     Label(e, systemImage: "exclamationmark.circle.fill")
-                        .font(.footnote).foregroundStyle(Theme.bad)
+                        .font(.footnote).foregroundColor(Theme.bad)
                         .fixedSize(horizontal: false, vertical: true)
                         .transition(.opacity)
                 }
@@ -432,25 +428,33 @@ struct ConnectView: View {
         .animation(.easeInOut(duration: 0.2), value: app.connectError)
     }
 
-    /// 只选择控制码的连接方式；不把上次留下的控制码再提交一次。
-    private func modeButton(_ mode: ConnectMode, inline: Bool = false) -> some View {
+    /// 只选择控制码的连接方式；不把上次留下的控制码再提交一次�?    private func modeButton(_ mode: ConnectMode, inline: Bool = false) -> some View {
         let active = app.settings.codeMode == mode
-        let layout = inline ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(spacing: 5))
         return Button {
             app.settings.codeMode = mode
             sizeError = false
             app.connectError = nil
             if mode == .extend { focused = false }
         } label: {
-            layout {
-                mode.icon.font(.body.weight(.medium)).frame(height: 22)
-                Text(L.t(mode == .extend ? "extension_short" : mode.rawValue))
-                    .font(.caption.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            Group {
+                if inline {
+                    HStack(spacing: 6) {
+                        mode.icon.font(.body.weight(.medium)).frame(height: 22)
+                        Text(L.t(mode == .extend ? "extension_short" : mode.rawValue))
+                            .font(.caption.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                    }
+                } else {
+                    VStack(spacing: 5) {
+                        mode.icon.font(.body.weight(.medium)).frame(height: 22)
+                        Text(L.t(mode == .extend ? "extension_short" : mode.rawValue))
+                            .font(.caption.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
-            .foregroundStyle(active ? Color.white : Theme.sub)
+            .foregroundColor(active ? Color.white : Theme.sub)
             .padding(.vertical, 9)
             .frame(maxWidth: .infinity, minHeight: inline ? 48 : 62)
-            .background(active ? Theme.accent : Theme.cardHi, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(active ? Theme.accent : Theme.cardHi).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -483,8 +487,7 @@ struct ConnectView: View {
             app.openTerminal(code: code)
         case .extend:
             let screen = screenResolution
-            // 从菜单打开扩展屏时不使用表单中已隐藏的自定义尺寸。
-            var size = app.settings.codeMode == .extend ? chosenSize(screen) : screen.selecting(.follow, screen: screen)
+            // 从菜单打开扩展屏时不使用表单中已隐藏的自定义尺寸�?            var size = app.settings.codeMode == .extend ? chosenSize(screen) : screen.selecting(.follow, screen: screen)
             if app.settings.codeMode == .extend { size.position = position }
             guard size.valid else {
                 sizeError = true
@@ -504,8 +507,8 @@ struct ConnectView: View {
             if list.isEmpty {
                 Card {
                     HStack(spacing: 12) {
-                        Image(systemName: "sparkles.tv").font(.title2).foregroundStyle(Theme.faint)
-                        Text(L.t("my_devices_empty")).font(.subheadline).foregroundStyle(Theme.sub)
+                        Image(systemName: "sparkles.tv").font(.title2).foregroundColor(Theme.faint)
+                        Text(L.t("my_devices_empty")).font(.subheadline).foregroundColor(Theme.sub)
                     }
                 }
             } else {
@@ -527,8 +530,7 @@ struct ConnectView: View {
     }
 }
 
-/// 6 个数字格子
-struct CodeBoxes: View {
+/// 6 个数字格�?struct CodeBoxes: View {
     let digits: String
     let focused: Bool
     let error: Bool
@@ -543,7 +545,7 @@ struct CodeBoxes: View {
                         .fill(Theme.cardHi)
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .stroke(error ? Theme.bad.opacity(0.8) : (active ? Theme.c2 : Theme.stroke), lineWidth: active || error ? 2 : 1)
-                    Text(ch).font(.system(size: 26, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(Theme.text)
+                    Text(ch).font(.system(size: 26, weight: .semibold, design: .rounded)).monospacedDigit().foregroundColor(Theme.text)
                     if active && ch.isEmpty {
                         RoundedRectangle(cornerRadius: 1).fill(Theme.c3).frame(width: 2, height: 24)
                             .modifier(Blink())
@@ -565,8 +567,7 @@ private struct Blink: ViewModifier {
     }
 }
 
-/// 与服务器的连接状态
-struct ServerPill: View {
+/// 与服务器的连接状�?struct ServerPill: View {
     let app: AppModel
 
     var body: some View {
@@ -585,7 +586,7 @@ private struct CancelConnection: View {
     var body: some View {
         Button(action: cancel) {
             HStack(spacing: 6) {
-                if connecting { ProgressView().controlSize(.small).accessibilityLabel(L.t("connecting")) }
+                if connecting { ProgressView().accessibilityLabel(L.t("connecting")) }
                 Text(L.t("cancel"))
             }
             .padding(.horizontal, 8).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
@@ -593,8 +594,7 @@ private struct CancelConnection: View {
     }
 }
 
-/// 设备名、终端、更多是独立点击区域。长按设备名和点更多打开同一组操作。
-private struct DeviceRow: View {
+/// 设备名、终端、更多是独立点击区域。长按设备名和点更多打开同一组操作�?private struct DeviceRow: View {
     let app: AppModel
     let device: SavedDevice
     let connect: (ConnectMode) -> Void
@@ -659,9 +659,9 @@ private struct DeviceRow: View {
                 HStack(spacing: 10) {
                     DeviceIcon(os: device.os, size: 40)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(device.title).font(.headline).foregroundStyle(Theme.text).lineLimit(1)
+                        Text(device.title).font(.headline).foregroundColor(Theme.text).lineLimit(1)
                         if waiting {
-                            Text(L.t("device_waiting")).font(.caption).foregroundStyle(Theme.warn)
+                            Text(L.t("device_waiting")).font(.caption).foregroundColor(Theme.warn)
                         } else {
                             HStack(spacing: 0) {
                                 Text("\(Code.format(device.code)) · \(L.t(device.defaultMode.rawValue))").layoutPriority(1)
@@ -669,7 +669,7 @@ private struct DeviceRow: View {
                                     Text(" · \(relativeTime(device.lastConnected))").lineLimit(1)
                                 }
                             }
-                            .font(.caption).foregroundStyle(Theme.sub)
+                            .font(.caption).foregroundColor(Theme.sub)
                         }
                     }
                 }
@@ -691,14 +691,14 @@ private struct DeviceRow: View {
             } else {
                 if !device.os.isPhone {
                     Button { connect(.terminal) } label: {
-                        Image(systemName: "terminal").font(.body.weight(.semibold)).foregroundStyle(Theme.c3)
+                        Image(systemName: "terminal").font(.body.weight(.semibold)).foregroundColor(Theme.c3)
                             .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(device.title) · \(L.t("terminal_open"))")
                 }
                 Menu { actions } label: {
-                    Image(systemName: "ellipsis").font(.body.weight(.semibold)).foregroundStyle(Theme.sub)
+                    Image(systemName: "ellipsis").font(.body.weight(.semibold)).foregroundColor(Theme.sub)
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .accessibilityLabel("\(device.title) · \(L.t("menu_more"))")
@@ -706,42 +706,43 @@ private struct DeviceRow: View {
             }
         }
         .padding(.trailing, 4)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(waiting ? Theme.warn.opacity(0.4) : Theme.stroke)
             .allowsHitTesting(false))
     }
 }
 
-/// 输入配对码（对方要求配对、或者对方的身份变了）
-struct PairingSheet: View {
+/// 输入配对码（对方要求配对、或者对方的身份变了�?struct PairingSheet: View {
     let app: AppModel
     let request: AppModel.PairingRequest
     @State private var code = ""
-    @FocusState private var focused: Bool
+    @State private var focused = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Text(L.t("pairing_title")).font(.title2.weight(.bold)).foregroundStyle(Theme.text)
+                Text(L.t("pairing_title")).font(.title2.weight(.bold)).foregroundColor(Theme.text)
                 Spacer()
-                Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(Theme.faint) }
+                Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.title2).foregroundColor(Theme.faint) }
             }
             Label(Messages.problem(request.problem), systemImage: request.problem.kind == "hostKeyChanged" ? "exclamationmark.shield.fill" : "lock.shield.fill")
                 .font(.subheadline)
-                .foregroundStyle(request.problem.kind == "pairingRequired" ? Theme.sub : Theme.warn)
+                .foregroundColor(request.problem.kind == "pairingRequired" ? Theme.sub : Theme.warn)
                 .fixedSize(horizontal: false, vertical: true)
             CodeBoxes(digits: code, focused: focused, error: false)
                 .contentShape(Rectangle())
                 .onTapGesture { focused = true }
                 .overlay {
-                    TextField("", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode).focused($focused).opacity(0.01)
-                        .onChange(of: code) { _, v in
-                            let c = String(v.filter { $0.isASCII && $0.isNumber }.prefix(6))
-                            if c != v { code = c } else if c.count == 6 { submit() }
-                        }
+                    FocusableTextField(text: $code, isFocused: $focused,
+                                       keyboardType: .numberPad,
+                                       textContentType: .oneTimeCode) { v in
+                        let c = String(v.filter { $0.isASCII && $0.isNumber }.prefix(6))
+                        if c != v { code = c } else if c.count == 6 { submit() }
+                    }
+                    .opacity(0.01)
                 }
-            Text(L.t("pairing_hint")).font(.footnote).foregroundStyle(Theme.sub)
+            Text(L.t("pairing_hint")).font(.footnote).foregroundColor(Theme.sub)
             Button(L.t("connect")) { submit() }
                 .buttonStyle(PrimaryButtonStyle(enabled: code.count == 6))
                 .disabled(code.count != 6)

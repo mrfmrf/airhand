@@ -2,10 +2,10 @@ import ReplayKit
 import SwiftUI
 import UserNotifications
 
-/// 共享本机：用系统的屏幕广播（ReplayKit）把这台 iPhone / iPad 的屏幕和声音给别人看。
-/// 网络部分在广播扩展里（App 切到后台也照样共享），这里显示它的状态、发命令给它。
+/// 共享本机：用系统的屏幕广播（ReplayKit）把这台 iPhone / iPad 的屏幕和声音给别人看�?
+/// 网络部分在广播扩展里（App 切到后台也照样共享），这里显示它的状态、发命令给它�?
 struct ShareView: View {
-    @Bindable var app: AppModel
+    @ObservedObject var app: AppModel
     @State private var confirmKick = false
     @State private var confirmNewCode = false
     @State private var confirmForget = false
@@ -19,7 +19,7 @@ struct ShareView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     if !app.settings.relays.isEmpty {
                         Label("\(L.t("server_primary")) · \(app.settings.server)", systemImage: "server.rack")
-                            .font(.subheadline).foregroundStyle(Theme.sub)
+                            .font(.subheadline).foregroundColor(Theme.sub)
                     }
                     if let live {
                         sharing(live)
@@ -44,18 +44,18 @@ struct ShareView: View {
             #if DEBUG
             if UserDefaults.standard.bool(forKey: "AirhandNoNotify") { return }
             #endif
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _ in }
         }
-        .confirmationDialog(L.t("share_kick_all"), isPresented: $confirmKick, titleVisibility: .visible) {
+        .alert(L.t("share_kick_all"), isPresented: $confirmKick) {
             Button(L.t("share_kick_all"), role: .destructive) { HostCommand.send("kickAll") }
         } message: { Text(L.t("share_kick_text")) }
-        .confirmationDialog(L.t("share_new_code_title"), isPresented: $confirmNewCode, titleVisibility: .visible) {
+        .alert(L.t("share_new_code_title"), isPresented: $confirmNewCode) {
             Button(L.t("share_new_code"), role: .destructive) { app.newHostCode() }
         } message: { Text(L.t("share_new_code_text")) }
-        .confirmationDialog(L.t("share_forget_paired_title"), isPresented: $confirmForget, titleVisibility: .visible) {
+        .alert(L.t("share_forget_paired_title"), isPresented: $confirmForget) {
             Button(L.t("forget"), role: .destructive) { app.forgetPaired() }
         } message: { Text(L.t("share_forget_paired_text")) }
-        .confirmationDialog(L.t("share_stop_title"), isPresented: $confirmStop, titleVisibility: .visible) {
+        .alert(L.t("share_stop_title"), isPresented: $confirmStop) {
             Button(L.t("share_stop"), role: .destructive) { HostCommand.send("stop") }
         } message: { Text(L.t("share_stop_text")) }
     }
@@ -68,37 +68,37 @@ struct ShareView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ZStack {
                         Circle().fill(Theme.softGradient).frame(width: 64, height: 64)
-                        Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 28, weight: .semibold)).foregroundStyle(.white)
+                        Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 28, weight: .semibold)).foregroundColor(.white)
                     }
-                    Text(L.t("share_intro_title")).font(.title3.weight(.bold)).foregroundStyle(Theme.text)
-                    Text(L.t("share_intro_body")).font(.subheadline).foregroundStyle(Theme.sub)
-                    Label(L.t("share_view_only"), systemImage: "eye").font(.footnote).foregroundStyle(Theme.sub)
-                    Label(L.t("share_audio_note"), systemImage: "speaker.wave.2").font(.footnote).foregroundStyle(Theme.sub)
+                    Text(L.t("share_intro_title")).font(.title3.weight(.bold)).foregroundColor(Theme.text)
+                    Text(L.t("share_intro_body")).font(.subheadline).foregroundColor(Theme.sub)
+                    Label(L.t("share_view_only"), systemImage: "eye").font(.footnote).foregroundColor(Theme.sub)
+                    Label(L.t("share_audio_note"), systemImage: "speaker.wave.2").font(.footnote).foregroundColor(Theme.sub)
                 }
             }
             if !SharedStore.hasGroup {
-                Label(L.t("share_no_group"), systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(Theme.warn)
+                Label(L.t("share_no_group"), systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundColor(Theme.warn)
             }
             BroadcastButton(title: L.t("share_start"))
                 .frame(height: 56)
-            Text(L.t("share_start_hint")).font(.footnote).foregroundStyle(Theme.sub).frame(maxWidth: .infinity)
+            Text(L.t("share_start_hint")).font(.footnote).foregroundColor(Theme.sub).frame(maxWidth: .infinity)
             if let c = SavedHostCode.load() {
                 Card {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(L.t("share_your_code")).font(.caption).foregroundStyle(Theme.sub)
+                            Text(L.t("share_your_code")).font(.caption).foregroundColor(Theme.sub)
                             Text(Code.format(String(c.code))).font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
-                                .foregroundStyle(Theme.text)
+                                .foregroundColor(Theme.text)
                         }
                         Spacer()
-                        Image(systemName: "lock.fill").foregroundStyle(Theme.faint)
+                        Image(systemName: "lock.fill").foregroundColor(Theme.faint)
                     }
                 }
             }
         }
     }
 
-    // ── 在共享 ──
+    // ── 在共�?──
 
     @ViewBuilder
     private func sharing(_ live: HostLive) -> some View {
@@ -126,28 +126,28 @@ struct ShareView: View {
         Card(padding: 20) {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(L.t("share_your_code")).font(.subheadline).foregroundStyle(Theme.sub)
+                    Text(L.t("share_your_code")).font(.subheadline).foregroundColor(Theme.sub)
                     if let c = live.code {
                         Text(Code.format(String(c)))
                             .font(.system(size: 46, weight: .heavy, design: .rounded)).monospacedDigit()
-                            .foregroundStyle(Theme.gradient)
+                            .foregroundColor(Theme.gradient)
                             .textSelection(.enabled)
                     } else {
-                        ProgressView().tint(Theme.c3).frame(height: 54)
+                        ProgressView().accentColor(Theme.c3).frame(height: 54)
                     }
                 }
                 Divider().overlay(Theme.stroke)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text(L.t("share_pairing")).font(.subheadline).foregroundStyle(Theme.sub)
+                        Text(L.t("share_pairing")).font(.subheadline).foregroundColor(Theme.sub)
                         Spacer()
                         Button(L.t("share_pairing_new")) { HostCommand.send("newPairingCode") }.font(.caption.weight(.semibold))
                     }
-                    Text(live.pairingCode.map { Code.format($0) } ?? "— — —")
+                    Text(live.pairingCode.map { Code.format($0) } ?? "�?�?�?)
                         .font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
-                        .foregroundStyle(live.pairingLocked ? Theme.faint : Theme.text)
+                        .foregroundColor(live.pairingLocked ? Theme.faint : Theme.text)
                     Text(live.pairingLocked ? L.t("share_pairing_locked") : L.t("share_pairing_desc"))
-                        .font(.caption).foregroundStyle(live.pairingLocked ? Theme.warn : Theme.sub)
+                        .font(.caption).foregroundColor(live.pairingLocked ? Theme.warn : Theme.sub)
                     if live.pairedCount > 0 {
                         Button(L.t("share_forget_paired", live.pairedCount)) { confirmForget = true }.font(.caption.weight(.semibold))
                     }
@@ -175,11 +175,11 @@ struct ShareView: View {
                 SectionTitle(text: L.t("share_viewers"))
                 Spacer()
                 if !live.viewers.isEmpty {
-                    Button(L.t("share_kick_all")) { confirmKick = true }.font(.footnote.weight(.semibold)).foregroundStyle(Theme.bad)
+                    Button(L.t("share_kick_all")) { confirmKick = true }.font(.footnote.weight(.semibold)).foregroundColor(Theme.bad)
                 }
             }
             if live.viewers.isEmpty {
-                Card { Label(L.t("share_no_viewers"), systemImage: "person.crop.circle.badge.questionmark").foregroundStyle(Theme.sub) }
+                Card { Label(L.t("share_no_viewers"), systemImage: "person.crop.circle.badge.questionmark").foregroundColor(Theme.sub) }
             } else {
                 ForEach(live.viewers) { v in
                     Card {
@@ -187,13 +187,13 @@ struct ShareView: View {
                             DeviceIcon(os: .unknown, size: 40)
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 6) {
-                                    Text(v.name.isEmpty ? L.t("unknown_device") : v.name).font(.headline).foregroundStyle(Theme.text)
+                                    Text(v.name.isEmpty ? L.t("unknown_device") : v.name).font(.headline).foregroundColor(Theme.text)
                                     if v.justPaired {
                                         Text(L.t("share_paired_badge")).font(.caption2.weight(.bold)).padding(.horizontal, 6).padding(.vertical, 2)
-                                            .background(Theme.c2.opacity(0.3), in: Capsule()).foregroundStyle(Theme.c3)
+                                            .background(Theme.c2.opacity(0.3)).clipShape(Capsule()).foregroundColor(Theme.c3)
                                     }
                                 }
-                                Text("\(v.ip) · \(L.t("session_safety", v.safety))").font(.caption).foregroundStyle(Theme.sub)
+                                Text("\(v.ip) · \(L.t("session_safety", v.safety))").font(.caption).foregroundColor(Theme.sub)
                             }
                             Spacer()
                         }
@@ -204,14 +204,14 @@ struct ShareView: View {
     }
 }
 
-/// 系统的“开始直播”按钮（RPSystemBroadcastPickerView）套上自己的样子：只有它能弹出系统的广播选择框
+/// 系统的“开始直播”按钮（RPSystemBroadcastPickerView）套上自己的样子：只有它能弹出系统的广播选择�?
 struct BroadcastButton: View {
     let title: String
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.gradient)
-            Label(title, systemImage: "record.circle").font(.headline).foregroundStyle(.white)
+            Label(title, systemImage: "record.circle").font(.headline).foregroundColor(.white)
             BroadcastPicker().opacity(0.02)
         }
     }

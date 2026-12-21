@@ -1,36 +1,35 @@
 import Foundation
-import Observation
+import Combine
 
-/// 只在本机存储用，协议里仍然传六位码。
+/// 只在本机存储用，协议里仍然传六位码�?
 func deviceKey(_ server: String, _ code: String) -> String { "\(server.lowercased())/\(code)" }
 
-/// “我的设备”里的一台设备：连接成功时自动保存，下次点一下就连
+/// “我的设备”里的一台设备：连接成功时自动保存，下次点一下就�?
 struct SavedDevice: Codable, Equatable, Identifiable {
-    var code: String
-    /// 对方报告的名称
-    var name: String
+    @Published var code: String
+    /// 对方报告的名�?
+    @Published var name: String
     /// 用户起的名字（优先显示）
-    var alias: String = ""
-    var hostOs: String = ""
-    var lastConnected: Double = 0
-    /// 重连凭证（32 位十六进制）
-    var resume: String = ""
-    /// 对方的端到端加密公钥（64 位十六进制）：之后只认它
-    var hostKey: String? = nil
-    /// 旧版设备记录没有这两项，和关闭一样。只用于新建的远程桌面。
-    var autoPrivacy: Bool? = nil
-    var autoHostMute: Bool? = nil
+    @Published var alias: String = ""
+    @Published var hostOs: String = ""
+    @Published var lastConnected: Double = 0
+    /// 重连凭证�?2 位十六进制）
+    @Published var resume: String = ""
+    /// 对方的端到端加密公钥�?4 位十六进制）：之后只认它
+    @Published var hostKey: String? = nil
+    /// 旧版设备记录没有这两项，和关闭一样。只用于新建的远程桌面�?
+    @Published var autoPrivacy: Bool? = nil
+    @Published var autoHostMute: Bool? = nil
 
-    /// 只有旧记录没有服务器；读取时一次性归到升级前的主服务器。
+    /// 只有旧记录没有服务器；读取时一次性归到升级前的主服务器�?
     var server: String?
     var id: String { deviceKey(server ?? "", code) }
     var title: String { !alias.isEmpty ? alias : (!name.isEmpty ? name : Code.format(code)) }
     var os: OsKind { OsKind.of(hostOs) }
 }
 
-@Observable
-final class DeviceStore {
-    private(set) var list: [SavedDevice] = []
+final class DeviceStore: ObservableObject {
+    @Published private(set) var list: [SavedDevice] = []
     private let file: String
 
     init(primary: String, file: String = "devices.json") {

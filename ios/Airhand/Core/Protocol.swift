@@ -1,10 +1,10 @@
 import Foundation
 
-/// 媒体包：画面、光标、声音（格式见 `crates/airhand-proto/src/media.rs`；被控端打包，Rust 核心原样交过来）。
+/// 媒体包：画面、光标、声音（格式�?`crates/airhand-proto/src/media.rs`；被控端打包，Rust 核心原样交过来）�?
 ///
-/// 头（小端）+ 数据：`0 类型 u8（1 画面 / 2 光标 / 3 声音）| 1 标志 u8 | 2 编码格式 u8（光标：槽位）| 3 头的长度 u8 |
-///  4 序号 u32 | 8 宽 u16 | 10 高 u16 | 12 热点 x u16 | 14 热点 y u16 | 16 采集时间 u64（微秒，被控端时钟）`
-/// 头可以变长：负载一定从“头的长度”处取。
+/// 头（小端�? 数据：`0 类型 u8�? 画面 / 2 光标 / 3 声音）| 1 标志 u8 | 2 编码格式 u8（光标：槽位）| 3 头的长度 u8 |
+///  4 序号 u32 | 8 �?u16 | 10 �?u16 | 12 热点 x u16 | 14 热点 y u16 | 16 采集时间 u64（微秒，被控端时钟）`
+/// 头可以变长：负载一定从“头的长度”处取�?
 enum Media {
     static let header = 24
     static let video: UInt8 = 1
@@ -22,7 +22,7 @@ enum Media {
 
     struct Cursor {
         var visible: Bool
-        /// 新的形状（RGBA 跟在头后面）：宽、高、热点
+        /// 新的形状（RGBA 跟在头后面）：宽、高、热�?
         var shape: (w: Int, h: Int, hx: Int, hy: Int)?
         var slot: Int
         var cached: Bool
@@ -43,7 +43,7 @@ enum Media {
 
     static func seq(_ b: UnsafeRawBufferPointer) -> UInt32 { u32(b, 4) }
 
-    /// 画面包的头；编码格式不认识时为 nil（丢掉这一帧，但照样确认）
+    /// 画面包的头；编码格式不认识时�?nil（丢掉这一帧，但照样确认）
     static func video(_ b: UnsafeRawBufferPointer) -> Video? {
         guard let c = Codec(rawValue: Int(b[2])) else { return nil }
         return Video(seq: u32(b, 4), key: b[1] & 1 != 0, codec: c, width: u16(b, 8), height: u16(b, 10), captureUs: Int64(bitPattern: u64(b, 16)))
@@ -56,7 +56,7 @@ enum Media {
                       slot: Int(b[2]), cached: f & 4 != 0, inFrame: f & 8 != 0)
     }
 
-    /// 声音包（麦克风）：类型 3，标志 bit0 = 静音后的第一包
+    /// 声音包（麦克风）：类�?3，标�?bit0 = 静音后的第一�?
     static func audioPacket(seq: UInt32, start: Bool, captureUs: UInt64, opus: Data) -> Data {
         var h = [UInt8](repeating: 0, count: header)
         h[0] = audio
@@ -75,7 +75,7 @@ enum Commands {
     private static func cmd(_ name: String, _ sid: UInt32) -> JSON { ["cmd": name, "sid": sid] }
 
     /// `privacy`：要不要防窥模式（重连时带上现在的开关，对方一开始就保持着，它的屏幕不会在重连的间隙露出来）；
-    /// `terminal`：终端会话（不要画面和声音，只开终端，见 TerminalSession.swift）
+    /// `terminal`：终端会话（不要画面和声音，只开终端，见 TerminalSession.swift�?
     static func connect(code: String, resume: String?, settings: Quality, hostKey: String?, pairing: String?, audio: Bool,
                         privacy: Bool = false, terminal: Bool = false, viewOnly: Bool = false, extensionSize: ExtensionResolution? = nil,
                         route: RoutePolicy = .auto) -> JSON {
@@ -99,7 +99,7 @@ enum Commands {
     static func hostMute(_ sid: UInt32, _ on: Bool) -> JSON { var c = cmd("hostMute", sid); c["on"] = on; return c }
     static func viewOnly(_ sid: UInt32, _ on: Bool) -> JSON { var c = cmd("viewOnly", sid); c["on"] = on; return c }
     static func mic(_ sid: UInt32, _ on: Bool) -> JSON { var c = cmd("mic", sid); c["enabled"] = on; return c }
-    /// 打开 / 关闭对方的防窥模式（对方说过它的状态之后才有用，见 `RemoteSession.setPrivacy`）
+    /// 打开 / 关闭对方的防窥模式（对方说过它的状态之后才有用，见 `RemoteSession.setPrivacy`�?
     static func privacy(_ sid: UInt32, _ on: Bool) -> JSON { var c = cmd("privacy", sid); c["on"] = on; return c }
     static func extend(_ sid: UInt32, _ on: Bool) -> JSON { var c = cmd("extend", sid); c["on"] = on; return c }
     static func orientExtension(_ sid: UInt32, _ landscape: Bool) -> JSON {
@@ -117,9 +117,9 @@ enum Commands {
     static func clipboard(_ sid: UInt32, _ text: String) -> JSON { var c = cmd("clipboard", sid); c["text"] = text; return c }
     static func disconnect(_ sid: UInt32) -> JSON { cmd("disconnect", sid) }
 
-    // ── 远程终端（见 TerminalSession.swift 和 Rust 的 airhand_proto::terminal）──
+    // ── 远程终端（见 TerminalSession.swift �?Rust �?airhand_proto::terminal）──
 
-    /// 开第 `term` 个终端。`resume`：接回断线前的那个（对方给的凭证，收到了哪里）
+    /// 开�?`term` 个终端。`resume`：接回断线前的那个（对方给的凭证，收到了哪里�?
     static func terminalOpen(_ sid: UInt32, _ term: Int, cols: Int, rows: Int, resume: (token: String, offset: Int64)?, screen: Int64? = nil) -> JSON {
         var c = cmd(screen == nil ? "terminalOpen" : "openScreen", sid)
         if let screen { c["screen"] = screen }
@@ -145,7 +145,7 @@ enum Commands {
     static func terminalClose(_ sid: UInt32, _ term: Int) -> JSON { var c = cmd("terminalClose", sid); c["term"] = term; return c }
 }
 
-/// 重连凭证：Rust 那边是 16 个字节（JSON 数组），这里存成十六进制字符串
+/// 重连凭证：Rust 那边�?16 个字节（JSON 数组），这里存成十六进制字符�?
 enum Resume {
     static func toJson(_ hex: String?) -> Any {
         guard let hex, hex.count == 32 else { return NSNull() }
@@ -166,13 +166,13 @@ enum Resume {
     }
 }
 
-/// 输入事件（与 Rust 的 `airhand_proto::session::InputEvent` 的 JSON 形状相同）
+/// 输入事件（与 Rust �?`airhand_proto::session::InputEvent` �?JSON 形状相同�?
 enum Input {
     static func move(_ x: Double, _ y: Double) -> JSON { ["type": "mouseMove", "x": min(max(x, 0), 1), "y": min(max(y, 0), 1)] }
     /// 相对移动：约等于被控端的像素
     static func delta(_ dx: Int, _ dy: Int) -> JSON { ["type": "mouseDelta", "dx": dx, "dy": dy] }
     static func button(_ b: String, _ down: Bool) -> JSON { ["type": "mouseButton", "button": b, "down": down] }
-    /// 滚轮：120 = 一格，向上 / 向右为正
+    /// 滚轮�?20 = 一格，向上 / 向右为正
     static func wheel(_ dx: Int, _ dy: Int) -> JSON {
         ["type": "wheel", "dx": min(max(dx, -32000), 32000), "dy": min(max(dy, -32000), 32000)]
     }
@@ -185,19 +185,19 @@ enum Input {
     static func system(_ a: SystemAction) -> JSON { ["type": "system", "action": a.rawValue] }
     /// 松开所有按着的键（对方也把手柄放回原位）
     static func releaseAll() -> JSON { ["type": "releaseAll"] }
-    /// 第 `pad` 个手柄现在的样子（XInput 的格式：按钮位、扳机 0-255、摇杆 -32768...32767 且 Y 向上为正，见 Gamepads.swift）
+    /// �?`pad` 个手柄现在的样子（XInput 的格式：按钮位、扳�?0-255、摇�?-32768...32767 �?Y 向上为正，见 Gamepads.swift�?
     static func gamepad(_ pad: Int, _ s: PadState) -> JSON {
         ["type": "gamepad", "pad": pad, "buttons": s.buttons, "leftTrigger": s.leftTrigger, "rightTrigger": s.rightTrigger,
          "leftX": s.leftX, "leftY": s.leftY, "rightX": s.rightX, "rightY": s.rightY]
     }
-    /// 第 `pad` 个手柄拔掉了：对方拔掉对应的虚拟手柄
+    /// �?`pad` 个手柄拔掉了：对方拔掉对应的虚拟手柄
     static func gamepadRemoved(_ pad: Int) -> JSON { ["type": "gamepadRemoved", "pad": pad] }
 
-    /// 按下再松开一组键（先按下修饰键，再按下主键，倒序松开）
+    /// 按下再松开一组键（先按下修饰键，再按下主键，倒序松开�?
     static func chord(_ codes: [String]) -> [JSON] { codes.map { key($0, true) } + codes.reversed().map { key($0, false) } }
 
-    /// 加到待发的一批里：紧挨着的绝对移动只留最后一个，相对移动加起来；同一个手柄紧挨着的、按钮没变的状态只留最后一个
-    /// （和 Rust 的 `InputEvent::coalesce` 一样）
+    /// 加到待发的一批里：紧挨着的绝对移动只留最后一个，相对移动加起来；同一个手柄紧挨着的、按钮没变的状态只留最后一�?
+    /// （和 Rust �?`InputEvent::coalesce` 一样）
     static func append(_ pending: inout [JSON], _ e: JSON) {
         if let last = pending.last, let t = e.str("type"), t == last.str("type") {
             if t == "mouseMove" { pending[pending.count - 1] = e; return }
@@ -214,8 +214,8 @@ enum Input {
     }
 }
 
-/// 把输入事件合并后发出去：连续的绝对移动只保留最后一个、相对移动加起来，最多每 8 ms 发一批。
-/// 发送在单独的队列上，触摸处理不会被 Rust 调用拖慢。
+/// 把输入事件合并后发出去：连续的绝对移动只保留最后一个、相对移动加起来，最多每 8 ms 发一批�?
+/// 发送在单独的队列上，触摸处理不会被 Rust 调用拖慢�?
 final class InputSender {
     private let queue = DispatchQueue(label: "airhand.input", qos: .userInteractive)
     private let lock = NSLock()
@@ -256,7 +256,7 @@ final class InputSender {
     }
 }
 
-/// 按键 → W3C `KeyboardEvent.code`
+/// 按键 �?W3C `KeyboardEvent.code`
 enum KeyMap {
     /// UIKeyboardHIDUsage（HID 键码）→ code
     static func code(hid: Int) -> String? {
@@ -347,26 +347,26 @@ enum KeyMap {
         "(": ("Digit9", true), ")": ("Digit0", true),
     ]
 
-    /// 按键在界面上显示的名字
+    /// 按键在界面上显示的名�?
     static func label(_ code: String, os: OsKind = .windows) -> String {
         if code.hasPrefix("Key") { return String(code.dropFirst(3)) }
         if code.hasPrefix("Digit") { return String(code.dropFirst(5)) }
         if code.hasPrefix("Numpad"), code.count == 7 { return "Num" + String(code.dropFirst(6)) }
         let mac = os == .mac
         switch code {
-        case "ControlLeft", "ControlRight": return mac ? "⌃" : "Ctrl"
-        case "ShiftLeft", "ShiftRight": return mac ? "⇧" : "Shift"
-        case "AltLeft", "AltRight": return mac ? "⌥" : "Alt"
-        case "MetaLeft", "MetaRight": return mac ? "⌘" : "Win"
+        case "ControlLeft", "ControlRight": return mac ? "�? : "Ctrl"
+        case "ShiftLeft", "ShiftRight": return mac ? "�? : "Shift"
+        case "AltLeft", "AltRight": return mac ? "�? : "Alt"
+        case "MetaLeft", "MetaRight": return mac ? "�? : "Win"
         case "Escape": return "Esc"
-        case "Enter": return "↵"
-        case "Backspace": return "⌫"
+        case "Enter": return "�?
+        case "Backspace": return "�?
         case "Delete": return "Del"
         case "Space": return L.zh ? "空格" : "Space"
-        case "ArrowUp": return "↑"
-        case "ArrowDown": return "↓"
-        case "ArrowLeft": return "←"
-        case "ArrowRight": return "→"
+        case "ArrowUp": return "�?
+        case "ArrowDown": return "�?
+        case "ArrowLeft": return "�?
+        case "ArrowRight": return "�?
         case "PageUp": return "PgUp"
         case "PageDown": return "PgDn"
         case "Backquote": return "`"

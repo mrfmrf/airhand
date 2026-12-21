@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// 设置：服务器、本机、远程控制的默认值、数据、关于
+/// 设置：服务器、本机、远程控制的默认值、数据、关�?
 struct SettingsView: View {
-    @Bindable var app: AppModel
+    @ObservedObject var app: AppModel
     private struct ServerTarget: Identifiable {
         let original: String?
         var id: String { original ?? "new" }
@@ -34,19 +34,19 @@ struct SettingsView: View {
                 Section(L.t("settings_this_device")) {
                     VStack(alignment: .leading, spacing: 4) {
                         TextField(L.t("device_name"), text: $name, prompt: Text(AppModel.deviceName(AppSettings())))
-                        Text(L.t("device_name_hint")).font(.caption).foregroundStyle(Theme.sub)
+                        Text(L.t("device_name_hint")).font(.caption).foregroundColor(Theme.sub)
                     }
                     Button { confirmNewCode = true } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(L.t("share_new_code")).foregroundStyle(Theme.text)
-                            Text(currentCode).font(.caption).foregroundStyle(Theme.sub)
+                            Text(L.t("share_new_code")).foregroundColor(Theme.text)
+                            Text(currentCode).font(.caption).foregroundColor(Theme.sub)
                         }
                     }
                     Button { if paired > 0 { confirmForget = true } } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(L.t("settings_paired")).foregroundStyle(Theme.text)
+                            Text(L.t("settings_paired")).foregroundColor(Theme.text)
                             Text(paired > 0 ? L.t("settings_paired_count", paired) : L.t("settings_paired_none"))
-                                .font(.caption).foregroundStyle(Theme.sub)
+                                .font(.caption).foregroundColor(Theme.sub)
                         }
                     }
                 }
@@ -94,7 +94,7 @@ struct SettingsView: View {
                     Button(role: .destructive) { confirmClear = true } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L.t("clear_devices"))
-                            Text(L.t("clear_devices_desc", app.devices.list.count)).font(.caption).foregroundStyle(Theme.sub)
+                            Text(L.t("clear_devices_desc", app.devices.list.count)).font(.caption).foregroundColor(Theme.sub)
                         }
                     }
                     .disabled(app.devices.list.isEmpty)
@@ -109,19 +109,19 @@ struct SettingsView: View {
                     if let project = URL(string: "https://github.com/sqlpxc/airhand") {
                         Link(destination: project) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("GitHub").foregroundStyle(Theme.text)
+                                Text("GitHub").foregroundColor(Theme.text)
                                 Text(project.absoluteString).font(.caption)
                             }
                         }
                     }
                     if app.updater.enabled {
-                        // 找到了新版本：打开发布页面（iOS 上只能从那里下载、重新签名后安装）；否则马上检查
+                        // 找到了新版本：打开发布页面（iOS 上只能从那里下载、重新签名后安装）；否则马上检�?
                         Button {
                             if app.updater.state.release != nil { app.updater.openPage() } else { app.updater.check() }
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(updateTitle).foregroundStyle(Theme.text)
-                                Text(updateStatus).font(.caption).foregroundStyle(updateFailed ? Theme.bad : Theme.sub)
+                                Text(updateTitle).foregroundColor(Theme.text)
+                                Text(updateStatus).font(.caption).foregroundColor(updateFailed ? Theme.bad : Theme.sub)
                             }
                         }
                         .disabled(app.updater.state == .checking)
@@ -145,29 +145,37 @@ struct SettingsView: View {
         .onAppear(perform: load)
         .onChange(of: app.settings.server) { hostCode = SavedHostCode.load() }
         .sheet(item: $editingServer) { target in ServerEditor(app: app, original: target.original) }
-        .onChange(of: app.settings.updateChannel) { _, _ in app.updater.channelChanged() }
-        .onChange(of: app.settings.checkUpdates) { _, on in if on { app.updater.autoCheck() } }
-        .confirmationDialog(L.t("share_new_code_title"), isPresented: $confirmNewCode, titleVisibility: .visible) {
+        .onChange(of: app.settings.updateChannel) { app.updater.channelChanged() }
+        .onChange(of: app.settings.checkUpdates) { if app.settings.checkUpdates { app.updater.autoCheck() } }
+        .alert(L.t("share_new_code_title"), isPresented: $confirmNewCode) {
             Button(L.t("share_new_code"), role: .destructive) {
                 app.newHostCode()
                 hostCode = SavedHostCode.load()
                 paired = PairingFile.pairedCount
             }
         } message: { Text(L.t("share_new_code_text")) }
-        .confirmationDialog(L.t("share_forget_paired_title"), isPresented: $confirmForget, titleVisibility: .visible) {
+        .alert(L.t("share_forget_paired_title"), isPresented: $confirmForget) {
             Button(L.t("forget"), role: .destructive) {
                 app.forgetPaired()
                 paired = 0
             }
         } message: { Text(L.t("share_forget_paired_text")) }
-        .confirmationDialog(L.t("clear_devices"), isPresented: $confirmClear, titleVisibility: .visible) {
+        .alert(L.t("clear_devices"), isPresented: $confirmClear) {
             Button(L.t("delete"), role: .destructive) {
                 app.closeSession()
                 app.closeTerminals()
                 app.devices.clear()
             }
         } message: { Text(L.t("clear_devices_confirm")) }
-        .sheet(isPresented: $showTips) { GestureTips(mode: .trackpad).presentationDetents([.large]) }
+        .sheet(isPresented: $showTips) {
+            Group {
+                if #available(iOS 16.0, *) {
+                    GestureTips(mode: .trackpad).presentationDetents([.large])
+                } else {
+                    GestureTips(mode: .trackpad)
+                }
+            }
+        }
     }
 
     private var servers: some View {
@@ -177,14 +185,14 @@ struct SettingsView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             let primary = relay.server == app.settings.server
-                            Text(primary ? L.t("server_primary") : relay.label).foregroundStyle(Theme.text)
+                            Text(primary ? L.t("server_primary") : relay.label).foregroundColor(Theme.text)
                             if primary || !relay.name.isEmpty {
-                                Text(relay.server.isEmpty ? L.t("server_not_set") : relay.server).font(.caption).foregroundStyle(Theme.sub)
+                                Text(relay.server.isEmpty ? L.t("server_not_set") : relay.server).font(.caption).foregroundColor(Theme.sub)
                             }
                         }
                         Spacer()
                         if relay.server == app.controller.address && !relay.server.isEmpty { Image(systemName: "checkmark") }
-                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.sub)
+                        Image(systemName: "chevron.right").font(.caption).foregroundColor(Theme.sub)
                     }
                 }
             }
@@ -227,7 +235,7 @@ struct SettingsView: View {
     private func labeled(_ t: String, _ d: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(L.t(t))
-            Text(L.t(d)).font(.caption).foregroundStyle(Theme.sub)
+            Text(L.t(d)).font(.caption).foregroundColor(Theme.sub)
         }
     }
 
@@ -289,13 +297,13 @@ private struct ServerEditor: View {
                 Section(L.t("server_address")) {
                     TextField(L.t("server_address"), text: $address, prompt: Text("relay.example.com:4433"))
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).disabled(inUse)
-                    if let addressError, !address.isEmpty { Text(addressError).font(.caption).foregroundStyle(Theme.bad) }
+                    if let addressError, !address.isEmpty { Text(addressError).font(.caption).foregroundColor(Theme.bad) }
                 }
                 Section {
                     TextField(L.t("server_fingerprint"), text: $fingerprint, axis: .vertical)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().font(.callout.monospaced()).disabled(inUse)
                     if badFp {
-                        Text(L.t("fingerprint_invalid")).font(.caption).foregroundStyle(Theme.bad)
+                        Text(L.t("fingerprint_invalid")).font(.caption).foregroundColor(Theme.bad)
                     } else if let learned = old?.remembered, trimmed.lowercased() == original?.lowercased(), fingerprint.isEmpty {
                         Text(L.t("fingerprint_learned", learned)).font(.caption).textSelection(.enabled)
                         Toggle(L.t("server_forget"), isOn: $forget).disabled(inUse)
@@ -308,7 +316,7 @@ private struct ServerEditor: View {
                 if let original, !primary {
                     Button(L.t("server_remove"), role: .destructive) { removing = true }
                         .disabled(inUse)
-                        .confirmationDialog(L.t("server_remove"), isPresented: $removing, titleVisibility: .visible) {
+                        .alert(L.t("server_remove"), isPresented: $removing) {
                             Button(L.t("server_remove"), role: .destructive) {
                                 guard !inUse else { return }
                                 app.settings.removeRelay(original)

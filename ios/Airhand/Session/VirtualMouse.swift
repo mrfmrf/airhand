@@ -1,6 +1,6 @@
 import UIKit
 
-/// 顶部把手，下方等宽的左键、滚轮和右键。外面的手指仍交给画面或游戏按键。
+/// 顶部把手，下方等宽的左键、滚轮和右键。外面的手指仍交给画面或游戏按键�?
 final class VirtualMouseView: UIView {
     var moved: (VirtualMouse) -> Void = { _ in }
     var holding: (Bool) -> Void = { _ in }
@@ -76,7 +76,7 @@ final class VirtualMouseView: UIView {
         setNeedsDisplay()
     }
 
-    /// 用父视图坐标，面板移动后仍以最初落点为准。滑出按键、跨过分界也不换区。
+    /// 用父视图坐标，面板移动后仍以最初落点为准。滑出按键、跨过分界也不换区�?
     func begin(_ id: ObjectIdentifier, at p: CGPoint) {
         guard let mouse, contacts[id] == nil, frame.contains(p) else { return }
         let part: Part
@@ -105,7 +105,7 @@ final class VirtualMouseView: UIView {
             if h > 0 { mouse?.y = min(1, max(0, c.original.y + dy / h)) }
             place(in: area)
         case .wheel:
-            // 向上拨为正，24 点一格（120）。从起点算累计值，慢慢滑也不丢小数。
+            // 向上拨为正，24 点一格（120）。从起点算累计值，慢慢滑也不丢小数�?
             guard c.dragging || abs(dy) >= 4 else { return }
             c.dragging = true
             let total = Int(-dy * 5)
@@ -124,7 +124,7 @@ final class VirtualMouseView: UIView {
                 self.mouse = c.original
                 place(in: area)
             } else {
-                moved(mouse) // 松手才保存一次
+                moved(mouse) // 松手才保存一�?
             }
         }
         changed()
@@ -135,7 +135,7 @@ final class VirtualMouseView: UIView {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        // 外接鼠标的左右键已经由 GCMouse 发出，不能在这里再点一次。
+        // 外接鼠标的左右键已经�?GCMouse 发出，不能在这里再点一次�?
         for t in touches where t.type != .indirectPointer { begin(ObjectIdentifier(t), at: t.location(in: superview)) }
     }
 

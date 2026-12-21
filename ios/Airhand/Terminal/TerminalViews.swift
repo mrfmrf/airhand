@@ -3,8 +3,7 @@ import UIKit
 
 private let barColor = Color(red: 21 / 255, green: 25 / 255, blue: 37 / 255)
 
-/// 终端上面的标题栏：返回（终端保持打开）、连的是哪台、延迟、菜单
-struct TerminalTopBar: View {
+/// 终端上面的标题栏：返回（终端保持打开）、连的是哪台、延迟、菜�?struct TerminalTopBar: View {
     struct Actions {
         var back: () -> Void
         var copy: () -> Void
@@ -28,7 +27,7 @@ struct TerminalTopBar: View {
     }
 
     private var rtt: (String, Color) {
-        guard let ms = session.rttMs.map({ Int($0.rounded()) }) else { return ("— ms", Theme.faint) }
+        guard let ms = session.rttMs.map({ Int($0.rounded()) }) else { return ("�?ms", Theme.faint) }
         return ("\(ms) ms", ms < 60 ? Theme.good : (ms < 150 ? Theme.warn : Theme.bad))
     }
 
@@ -57,9 +56,8 @@ struct TerminalTopBar: View {
                                         .frame(minWidth: 28, maxWidth: 144)
                                 }
                                 .padding(.horizontal, 13).frame(height: 36)
-                                .foregroundStyle(Color.white.opacity(selected ? 1 : 0.75))
-                                .background(selected ? Theme.c2.opacity(0.55) : Color.white.opacity(0.07),
-                                            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .foregroundColor(Color.white.opacity(selected ? 1 : 0.75))
+                                .background(selected ? Theme.c2.opacity(0.55) : Color.white.opacity(0.07)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                             }
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(selected ? .isSelected : [])
@@ -71,15 +69,15 @@ struct TerminalTopBar: View {
                     }
                     .padding(.horizontal, 8)
                 }
-                .onChange(of: session.active.id, initial: true) { _, id in
-                    proxy.scrollTo(id, anchor: .center)
+                .onChange(of: session.active.id) {
+                    proxy.scrollTo(session.active.id, anchor: .center)
                 }
             }
             Button { session.addTab() } label: {
                 Image(systemName: "plus").font(.system(size: 18, weight: .semibold))
                     .frame(width: 48, height: 42).contentShape(Rectangle())
             }
-            .foregroundStyle(.white)
+            .foregroundColor(.white)
             .accessibilityLabel(L.t("terminal_new_tab"))
             .disabled(session.phase != .live || session.tabs.count >= TerminalSession.maxTabs)
         }
@@ -97,15 +95,15 @@ struct TerminalTopBar: View {
     private var header: some View {
         HStack(spacing: 8) {
             Button(action: actions.back) {
-                Image(systemName: "chevron.backward").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: "chevron.backward").font(.system(size: 18, weight: .semibold)).foregroundColor(.white)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .accessibilityLabel(L.t("terminal_minimize"))
             Circle().fill(dot).frame(width: 8, height: 8)
-            Image(systemName: "terminal").font(.system(size: 14)).foregroundStyle(.white.opacity(0.7))
-            Text(session.hostName).font(.headline).foregroundStyle(.white).lineLimit(1)
+            Image(systemName: "terminal").font(.system(size: 14)).foregroundColor(.white.opacity(0.7))
+            Text(session.hostName).font(.headline).foregroundColor(.white).lineLimit(1)
             if session.phase == .live {
-                Text(rtt.0).font(.caption.monospacedDigit()).foregroundStyle(rtt.1)
+                Text(rtt.0).font(.caption.monospacedDigit()).foregroundColor(rtt.1)
             }
             Spacer(minLength: 8)
             Menu {
@@ -128,7 +126,7 @@ struct TerminalTopBar: View {
                 Button(role: .destructive, action: actions.close) { Label(L.t("terminal_close"), systemImage: "power") }
                     .disabled(session.phase != .live || session.termState != .open)
             } label: {
-                Image(systemName: "ellipsis.circle").font(.system(size: 20)).foregroundStyle(.white)
+                Image(systemName: "ellipsis.circle").font(.system(size: 20)).foregroundColor(.white)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .accessibilityLabel(L.t("menu_more"))
@@ -140,8 +138,7 @@ struct TerminalTopBar: View {
     }
 }
 
-/// 快捷键栏：终端里常用、软键盘上没有的键（Ctrl / Alt 点一下对下一个键有效，再点锁定）；最右边是粘贴和键盘的开关
-struct TerminalKeyBar: View {
+/// 快捷键栏：终端里常用、软键盘上没有的键（Ctrl / Alt 点一下对下一个键有效，再点锁定）；最右边是粘贴和键盘的开�?struct TerminalKeyBar: View {
     let keys: TerminalKeyState
     let ui: TerminalUIState
     let paste: () -> Void
@@ -153,15 +150,14 @@ struct TerminalKeyBar: View {
                 HStack(spacing: 6) {
                     key("Esc") { keys.key("Escape") }
                     key("Tab") { keys.key("Tab") }
-                    // Shift + Tab：反向（claude code 用它切换模式）
-                    key("⇧Tab") { keys.key("Tab", shift: true) }
+                    // Shift + Tab：反向（claude code 用它切换模式�?                    key("⇧Tab") { keys.key("Tab", shift: true) }
                     sticky("Ctrl", keys.ctrl) { keys.toggleCtrl() }
                     sticky("Alt", keys.alt) { keys.toggleAlt() }
-                    key("←") { keys.key("ArrowLeft") }
-                    key("↑") { keys.key("ArrowUp") }
-                    key("↓") { keys.key("ArrowDown") }
-                    key("→") { keys.key("ArrowRight") }
-                    key("↵") { keys.key("Enter") }
+                    key("�?) { keys.key("ArrowLeft") }
+                    key("�?) { keys.key("ArrowUp") }
+                    key("�?) { keys.key("ArrowDown") }
+                    key("�?) { keys.key("ArrowRight") }
+                    key("�?) { keys.key("Enter") }
                     key("^C") { keys.text("c", ctrl: true) }
                     key("Home") { keys.key("Home") }
                     key("End") { keys.key("End") }
@@ -178,12 +174,12 @@ struct TerminalKeyBar: View {
             }
             Button(action: paste) {
                 Image(systemName: "doc.on.clipboard").font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white).frame(width: 44, height: 40)
+                    .foregroundColor(.white).frame(width: 44, height: 40)
             }
             .accessibilityLabel(L.t("terminal_paste"))
             Button(action: toggleKeyboard) {
                 Image(systemName: ui.keyboard ? "keyboard.chevron.compact.down" : "keyboard").font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white).frame(width: 46, height: 40)
+                    .foregroundColor(.white).frame(width: 46, height: 40)
             }
             .accessibilityLabel(L.t(ui.keyboard ? "hide_keyboard" : "menu_keyboard"))
         }
@@ -197,7 +193,7 @@ struct TerminalKeyBar: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.6)
             f()
         } label: {
-            Text(label).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+            Text(label).font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
                 .frame(minWidth: 42, minHeight: 36).padding(.horizontal, 6)
                 .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white.opacity(0.12)))
         }
@@ -209,34 +205,37 @@ struct TerminalKeyBar: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             f()
         } label: {
-            Text(label).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+            Text(label).font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
                 .frame(minWidth: 46, minHeight: 36).padding(.horizontal, 6)
                 .background(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
                         .fill(state == .off ? Color.white.opacity(0.12) : (state == .locked ? Theme.c2 : Theme.c2.opacity(0.55)))
                 )
-                .overlay(alignment: .bottom) {
-                    if state == .locked { Capsule().fill(.white).frame(width: 14, height: 2).padding(.bottom, 3) }
-                }
+                .overlay(
+                    VStack {
+                        Spacer()
+                        if state == .locked { Capsule().fill(.white).frame(width: 14, height: 2).padding(.bottom, 3) }
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                )
         }
         .buttonStyle(.plain)
     }
 }
 
-/// 终端上面的短提示（已复制、剪贴板是空的……）：终端全屏盖着首页，首页的提示看不到
-struct TerminalToast: View {
+/// 终端上面的短提示（已复制、剪贴板是空的……）：终端全屏盖着首页，首页的提示看不�?struct TerminalToast: View {
     let app: AppModel
 
     var body: some View {
         VStack {
             if let t = app.toast {
-                Text(t.text).font(.footnote.weight(.medium)).foregroundStyle(.white)
+                Text(t.text).font(.footnote.weight(.medium)).foregroundColor(.white)
                     .padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .background(.systemMaterial).clipShape(Capsule())
                     .transition(.opacity)
-                    .task(id: t.id) {
-                        try? await Task.sleep(for: .seconds(2.4))
-                        if app.toast?.id == t.id { withAnimation { app.toast = nil } }
+                    .onAppear {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                            if app.toast?.id == t.id { withAnimation { app.toast = nil } }
+                        }
                     }
             }
         }
@@ -245,7 +244,7 @@ struct TerminalToast: View {
     }
 }
 
-/// 盖在终端上的那一层：正在打开、程序退出了 / 开不了，连接中、断线重连、对方离线、已结束（和远程画面的 SessionOverlay 一样）
+/// 盖在终端上的那一层：正在打开、程序退出了 / 开不了，连接中、断线重连、对方离线、已结束（和远程画面�?SessionOverlay 一样）
 struct TerminalOverlay: View {
     let session: TerminalSession
     let close: () -> Void
@@ -258,11 +257,11 @@ struct TerminalOverlay: View {
                 case .opening:
                     VStack {
                         HStack(spacing: 10) {
-                            ProgressView().tint(.white)
-                            Text(L.t("terminal_opening")).font(.subheadline).foregroundStyle(.white)
+                            ProgressView().accentColor(.white)
+                            Text(L.t("terminal_opening")).font(.subheadline).foregroundColor(.white)
                         }
                         .padding(.horizontal, 14).padding(.vertical, 9)
-                        .background(Color.black.opacity(0.75), in: Capsule())
+                        .background(Color.black.opacity(0.75)).clipShape(Capsule())
                         .padding(.top, 12)
                         Spacer()
                     }
@@ -282,17 +281,16 @@ struct TerminalOverlay: View {
         .preferredColorScheme(.dark)
     }
 
-    /// 程序退出了 / 开不了终端：重新打开一个，或者关掉
-    private var done: some View {
+    /// 程序退出了 / 开不了终端：重新打开一个，或者关�?    private var done: some View {
         VStack(spacing: 16) {
             let failed = session.termState == .failed
             Image(systemName: failed ? "exclamationmark.triangle" : "terminal").font(.system(size: 40))
-                .foregroundStyle(failed ? Theme.warn : .white)
+                .foregroundColor(failed ? Theme.warn : .white)
             Text(failed ? L.t("terminal_failed")
                 : (session.exitCode.map { L.t("terminal_exited_code", $0) } ?? L.t("terminal_exited")))
-                .font(.headline).foregroundStyle(.white).multilineTextAlignment(.center)
+                .font(.headline).foregroundColor(.white).multilineTextAlignment(.center)
             if failed, let e = session.termError {
-                Text(Messages.termError(e.error, detail: e.detail)).font(.subheadline).foregroundStyle(Theme.sub)
+                Text(Messages.termError(e.error, detail: e.detail)).font(.subheadline).foregroundColor(Theme.sub)
                     .multilineTextAlignment(.center)
             }
             Button(L.t("terminal_restart")) { session.restart(session.active) }.buttonStyle(PrimaryButtonStyle(enabled: true))
@@ -300,7 +298,7 @@ struct TerminalOverlay: View {
         }
         .padding(24)
         .frame(maxWidth: 380)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Theme.card).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .padding(24)
     }
 
@@ -312,20 +310,20 @@ struct TerminalOverlay: View {
                 Button(L.t("close"), action: close).buttonStyle(SecondaryButtonStyle())
             case .reconnecting(let p):
                 spinner(L.t("session_reconnecting"))
-                Text(Messages.problem(p)).font(.footnote).foregroundStyle(Theme.sub).multilineTextAlignment(.center)
+                Text(Messages.problem(p)).font(.footnote).foregroundColor(Theme.sub).multilineTextAlignment(.center)
                 Button(L.t("close"), action: close).buttonStyle(SecondaryButtonStyle())
             case .waitingHost:
-                Image(systemName: "icloud.slash").font(.system(size: 44)).foregroundStyle(Theme.sub)
-                Text(L.t("session_waiting_host", session.hostName)).font(.title3.weight(.semibold)).foregroundStyle(.white)
-                Text(L.t("session_waiting_host_detail")).font(.subheadline).foregroundStyle(Theme.sub).multilineTextAlignment(.center)
+                Image(systemName: "icloud.slash").font(.system(size: 44)).foregroundColor(Theme.sub)
+                Text(L.t("session_waiting_host", session.hostName)).font(.title3.weight(.semibold)).foregroundColor(.white)
+                Text(L.t("session_waiting_host_detail")).font(.subheadline).foregroundColor(Theme.sub).multilineTextAlignment(.center)
                 HStack(spacing: 12) {
                     Button(L.t("retry")) { session.retryNow() }.buttonStyle(SecondaryButtonStyle())
                     Button(L.t("close"), action: close).buttonStyle(SecondaryButtonStyle())
                 }
             case .ended(let p), .failed(let p):
-                Image(systemName: "bolt.horizontal.circle").font(.system(size: 48)).foregroundStyle(Theme.sub)
-                Text(L.t("session_ended")).font(.title3.weight(.semibold)).foregroundStyle(.white)
-                Text(Messages.problem(p)).font(.subheadline).foregroundStyle(Theme.sub).multilineTextAlignment(.center)
+                Image(systemName: "bolt.horizontal.circle").font(.system(size: 48)).foregroundColor(Theme.sub)
+                Text(L.t("session_ended")).font(.title3.weight(.semibold)).foregroundColor(.white)
+                Text(Messages.problem(p)).font(.subheadline).foregroundColor(Theme.sub).multilineTextAlignment(.center)
                 Button(L.t("close"), action: close).buttonStyle(SecondaryButtonStyle())
             case .live, .closed:
                 EmptyView()
@@ -337,8 +335,8 @@ struct TerminalOverlay: View {
 
     private func spinner(_ text: String) -> some View {
         VStack(spacing: 14) {
-            ProgressView().controlSize(.large).tint(.white)
-            Text(text).font(.headline).foregroundStyle(.white).multilineTextAlignment(.center)
+            ProgressView().accentColor(.white)
+            Text(text).font(.headline).foregroundColor(.white).multilineTextAlignment(.center)
         }
     }
 }

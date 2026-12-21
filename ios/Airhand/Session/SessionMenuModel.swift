@@ -1,7 +1,7 @@
 import Foundation
 
-/// 和 Android 的 SessionMenu 对应。会话中可能切到仅观看、拔掉显示器或失去手柄支持，
-/// 所以每次都用当前能力检查选中的页签，不保留已经不可用的操作。
+/// �?Android �?SessionMenu 对应。会话中可能切到仅观看、拔掉显示器或失去手柄支持，
+/// 所以每次都用当前能力检查选中的页签，不保留已经不可用的操作�?
 enum SessionTab: String, CaseIterable {
     case quick = "menu_quick", media = "menu_media", input = "menu_input"
     case game = "menu_gaming", keys = "menu_keys", help = "menu_gestures"
@@ -39,8 +39,8 @@ struct SessionMenuPages {
     }
 }
 
-/// 细线画在安全区内，热区从物理边缘一直延伸到安全区内 44 pt。
-/// 两者只占同一小段高度，不拦截屏幕其余部分的远程操作。
+/// 细线画在安全区内，热区从物理边缘一直延伸到安全区内 44 pt�?
+/// 两者只占同一小段高度，不拦截屏幕其余部分的远程操作�?
 struct MenuEdgeLayout {
     let frame: CGRect
     let line: CGRect

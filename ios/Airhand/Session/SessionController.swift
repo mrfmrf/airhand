@@ -1,10 +1,10 @@
+import Combine
 import AVFoundation
 import GameController
-import Observation
 import SwiftUI
 import UIKit
 
-/// 画面：AVSampleBufferDisplayLayer，大小就是画面显示的区域（放大、移动时改它的 frame）
+/// 画面：AVSampleBufferDisplayLayer，大小就是画面显示的区域（放大、移动时改它�?frame�?
 final class VideoView: UIView {
     override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
     var displayLayer: AVSampleBufferDisplayLayer { layer as! AVSampleBufferDisplayLayer }
@@ -37,13 +37,13 @@ final class SessionCanvas: UIView {
     override func touchesCancelled(_ t: Set<UITouch>, with e: UIEvent?) { controller?.touches(t, e, .cancelled) }
 }
 
-/// 软键盘的输入框（看不见）：输入法组字时等它组完再发；删除键在框是空的时候也收得到
+/// 软键盘的输入框（看不见）：输入法组字时等它组完再发；删除键在框是空的时候也收得�?
 final class KeyField: UITextField, UITextFieldDelegate {
     var onText: (String) -> Void = { _ in }
     var onBackspace: () -> Void = {}
     var onEnter: () -> Void = {}
     var onComposing: (String) -> Void = { _ in }
-    var onPresses: (Set<UIPress>, Bool) -> Bool = { _, _ in false }
+    var onPresses: (Set<UIPress>, Bool) -> Bool = { _ in false }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -99,13 +99,12 @@ final class KeyField: UITextField, UITextFieldDelegate {
 }
 
 /// 软键盘上面那一排特殊键的状态：修饰键是“粘滞”的——点一下只对下一个键有效，再点一下锁定，再点取消
-@Observable
-final class KeyboardState {
+final class KeyboardState: ObservableObject {
     enum Sticky { case off, once, locked }
     static let mods = ["ControlLeft", "AltLeft", "ShiftLeft", "MetaLeft"]
-    var mods: [String: Sticky] = [:]
+    @Published var mods: [String: Sticky] = [:]
     var composing = ""
-    @ObservationIgnored var send: ([JSON]) -> Void = { _ in }
+    var send: ([JSON]) -> Void = { _ in }
 
     func state(_ m: String) -> Sticky { mods[m] ?? .off }
 
@@ -123,7 +122,7 @@ final class KeyboardState {
         for m in Self.mods where state(m) == .once { mods[m] = .off }
     }
 
-    /// 按一个键（带上按着的修饰键）
+    /// 按一个键（带上按着的修饰键�?
     func press(_ code: String, shift: Bool = false) {
         var chord = active
         if shift && !chord.contains("ShiftLeft") { chord.append("ShiftLeft") }
@@ -147,7 +146,7 @@ final class KeyboardState {
     }
 }
 
-/// 远程画面：画面、手势、键盘、鼠标、游戏按键，菜单和提示叠在上面
+/// 远程画面：画面、手势、键盘、鼠标、游戏按键，菜单和提示叠在上�?
 final class SessionController: UIViewController, Gestures.Out, UIPointerInteractionDelegate, UIGestureRecognizerDelegate,
     UIAdaptivePresentationControllerDelegate {
     let app: AppModel
@@ -174,7 +173,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
     private var wasExtending = false
     private var offset: CGPoint = .zero
     private var keyboardHeight: CGFloat = 0
-    /// 刚才系统键盘（连上面那排特殊键）有多高：快捷键面板和它一样高，换的时候画面不跳
+    /// 刚才系统键盘（连上面那排特殊键）有多高：快捷键面板和它一样高，换的时候画面不�?
     private var systemKeyboardHeight: CGFloat = 0
     private var touchIds: [ObjectIdentifier: Int] = [:]
     private var nextTouchId = 0
@@ -192,15 +191,16 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
     private var requestedLandscape: Bool?
     private var requestedVirtualSize: ExtensionResolution?
     private var followingVirtual = false
-    /// 这台设备接着的手柄：对方能接时插到对方电脑上（见 Gamepads.swift）
+    /// 这台设备接着的手柄：对方能接时插到对方电脑上（见 Gamepads.swift�?
     private var gamepads: Gamepads!
     /// 画面在屏幕上（手柄只在这时交给对方）
     private var onScreen = false
-    /// 对方接不了手柄的原因已经说过了（对方重新说了状态时再说）
+    /// 对方接不了手柄的原因已经说过了（对方重新说了状态时再说�?
     private var gamepadTold = false
     /// 画面上的手柄为什么没发出去已经说过了
     private var screenPadTold = false
     let ui = SessionUIState()
+    private var sessionCancellables: Set<AnyCancellable> = []
 
     init(app: AppModel, session: RemoteSession) {
         self.app = app
@@ -263,7 +263,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
             guard let self else { return }
             self.app.games.setMouse(self.session.deviceId, mouse)
         }
-        // 画面上的手柄：和接着的手柄一样交给 Gamepads（游戏让它震动时 iPhone 跟着震，方案里关了“按下时振动”就不震）
+        // 画面上的手柄：和接着的手柄一样交�?Gamepads（游戏让它震动时 iPhone 跟着震，方案里关了“按下时振动”就不震�?
         game.output.pad = { [weak self] s in self?.gamepads?.screen(s, rumble: self?.game.layout?.haptics ?? true) }
         view.addSubview(game)
 
@@ -361,7 +361,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         cursorChanged(session.cursor)
     }
 
-    /// 手柄交不交给对方：会话 live、对方说了它能不能接、开关打开、画面在屏幕上；对方接不了的照样读、不发
+    /// 手柄交不交给对方：会�?live、对方说了它能不能接、开关打开、画面在屏幕上；对方接不了的照样读、不�?
     private func gamepadsChanged() {
         let state = session.gamepadState
         if state == nil { gamepadTold = false }
@@ -378,7 +378,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         app.show(L.t("gamepad_refused", GamepadPage.hint(s, os: session.os, detail: session.gamepadDetail)))
     }
 
-    /// 按了画面上的手柄，却没有交给对方：开关关着，或者对方没说它能不能接（旧版本）。一样只说一次
+    /// 按了画面上的手柄，却没有交给对方：开关关着，或者对方没说它能不能接（旧版本）。一样只说一�?
     private func screenPadIdle() {
         guard !screenPadTold, onScreen, session.phase == .live else { return }
         let text: String
@@ -397,7 +397,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         super.viewDidAppear(animated)
         if UIDevice.current.userInterfaceIdiom == .phone {
             UIDevice.current.beginGeneratingDeviceOrientationNotifications()
-            // 初次加载时可能已有画面尺寸，但还没有 window 可以请求旋转。
+            // 初次加载时可能已有画面尺寸，但还没有 window 可以请求旋转�?
             if orientationPortrait != nil { requestOrientation() }
         }
         session.decoder.setLayer(video.displayLayer) { [weak self] in
@@ -425,7 +425,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
     }
 
     #if DEBUG
-    /// 开发用（-AirhandSelfTest 1）：模拟一串手势、键盘，看被控端收到的输入对不对
+    /// 开发用�?AirhandSelfTest 1）：模拟一串手势、键盘，看被控端收到的输入对不对
     private func selfTest() {
         let c = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
         var t = CACurrentMediaTime() * 1000
@@ -476,11 +476,13 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         session.decoder.setLayer(nil)
     }
 
-    /// 观察 RemoteSession / AppModel 的变化（UIKit 里用 Observation）
+    /// 观察 RemoteSession / AppModel 的变化（UIKit 里用 Observation�?
     private func observe(_ apply: @escaping () -> Void) {
-        withObservationTracking(apply) { [weak self] in
-            DispatchQueue.main.async { if self != nil { self?.observe(apply) } }
-        }
+        apply()
+        session.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { _ in apply() }
+            .store(in: &sessionCancellables)
     }
 
     private var wasViewOnly = false
@@ -563,7 +565,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         return r
     }
 
-    /// 画面整个按比例放进可用区域（适应屏幕）
+    /// 画面整个按比例放进可用区域（适应屏幕�?
     private func fittedRect() -> CGRect {
         let avail = availableRect()
         guard let vs = session.videoSize, vs.width > 0, vs.height > 0 else { return avail }
@@ -603,9 +605,9 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         updateCursorLayer()
     }
 
-    // ───────────────────────────── 方向、模式 ─────────────────────────────
+    // ───────────────────────────── 方向、模�?─────────────────────────────
 
-    /// 只按实际屏幕方向切换，不跟随分屏窗口的宽高或对方上一帧视频。
+    /// 只按实际屏幕方向切换，不跟随分屏窗口的宽高或对方上一帧视频�?
     private func followDisplayOrientation() {
         if onScreen, session.phase == .live, let display = session.virtualDisplay, display.size.follow,
            display.editable, let screen = view.window?.screen {
@@ -631,7 +633,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         session.orientExtension(wide)
     }
 
-    /// 普通会话跟着对方画面走。扩展屏反过来，由本机决定方向。
+    /// 普通会话跟着对方画面走。扩展屏反过来，由本机决定方向�?
     private func updateOrientation() {
         guard !isBeingDismissed, UIDevice.current.userInterfaceIdiom == .phone else { return }
         let follow = session.virtualDisplay.flatMap { $0.size.follow && $0.state != "shared" ? $0.size : nil }
@@ -649,7 +651,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         if app.settings.followPhoneOrientation {
             apply(nil)
         } else if let vs = session.videoSize, vs.width > 0, vs.height > 0 {
-            // 对方转了屏（手机），这边也跟着转
+            // 对方转了屏（手机），这边也跟着�?
             apply(vs.height > vs.width)
         } else if orientationPortrait == nil, session.os.isPhone {
             apply(true)
@@ -679,7 +681,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         apply(!(orientationPortrait ?? (view.bounds.height > view.bounds.width)))
     }
 
-    /// 自动时手机用触屏、电脑用触控板；显式选择对两者都生效。
+    /// 自动时手机用触屏、电脑用触控板；显式选择对两者都生效�?
     private func updateMode() {
         let mode = Gestures.sessionMode(ui.mode ?? app.settings.touchMode, phone: session.os.isPhone,
                                         multitouch: session.hello?.touch == true)
@@ -793,7 +795,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
 
     // ───────────────────────────── 触摸 ─────────────────────────────
 
-    /// 取消拖动、长按、惯性滚动和仍按着的鼠标键。之后到达的松手事件不再属于画布。
+    /// 取消拖动、长按、惯性滚动和仍按着的鼠标键。之后到达的松手事件不再属于画布�?
     private func cancelInput() {
         gestures.cancel()
         activeTouches.removeAll()
@@ -808,7 +810,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
     func touches(_ set: Set<UITouch>, _ event: UIEvent?, _ phase: UITouch.Phase) {
         // 仅观看也照样处理手势：双指缩放本机的画面，发出去的输入在会话那里丢掉
         guard session.phase == .live, !menuOpen else { return }
-        var fingers: [UITouch] = []
+        @Published var fingers: [UITouch] = []
         for t in set where t.view === canvas {
             if t.type == .indirectPointer {
                 mouseTouch(t, event, phase)
@@ -871,7 +873,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         if hoverPoint == nil { updateCursorLayer() }
     }
 
-    /// 相对移动：画面宽 / 高的比例 → 对方显示器的像素
+    /// 相对移动：画面宽 / 高的比例 �?对方显示器的像素
     func delta(_ nx: CGFloat, _ ny: CGFloat) {
         let d = session.displays.first { $0.index == session.currentDisplay }
         let w = CGFloat(d?.width ?? Int(session.videoSize?.width ?? 1920))
@@ -889,7 +891,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         session.input([Input.delta(ix, iy)], now: false)
     }
 
-    /// 游戏按键上的拖动（点）→ 转视角
+    /// 游戏按键上的拖动（点）→ 转视�?
     private func look(_ dx: CGFloat, _ dy: CGFloat) {
         guard relative else { return }
         let size = contentRect.size
@@ -899,7 +901,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
     }
 
     func button(_ b: String, _ down: Bool) {
-        // 先用手势开始拖动、再按虚拟左键时，也要等两处都松开才放下。
+        // 先用手势开始拖动、再按虚拟左键时，也要等两处都松开才放下�?
         if game.mouse.isHidden { session.input([Input.button(b, down)]); return }
         if down { game.output.press("mouse:" + b) } else { game.output.release("mouse:" + b) }
     }
@@ -925,7 +927,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         layoutVideo()
     }
 
-    /// 触控板模式：指针走到边上时画面跟着走
+    /// 触控板模式：指针走到边上时画面跟着�?
     func follow() {
         guard zoom > 1 else { updateCursorLayer(); return }
         let r = contentRect
@@ -1014,7 +1016,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         if keyField.isFirstResponder { keyField.reloadInputViews() }
     }
 
-    /// 在快捷键面板上添加 / 编辑：编辑页要打字，先收起键盘；关掉之后直接回到快捷键面板（先换面板再打开，不会闪一下系统键盘）
+    /// 在快捷键面板上添�?/ 编辑：编辑页要打字，先收起键盘；关掉之后直接回到快捷键面板（先换面板再打开，不会闪一下系统键盘）
     private func editShortcut(_ item: SavedShortcut) {
         let os = session.os
         setKeyboard(false)
@@ -1034,7 +1036,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
     }
 
     @objc private func keyboardFrame(_ n: Notification) {
-        var h: CGFloat = 0
+        @Published var h: CGFloat = 0
         if !menuOpen, n.name != UIResponder.keyboardWillHideNotification, let f = n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
             let local = view.convert(f, from: nil)
             h = max(0, view.bounds.maxY - local.minY)
@@ -1063,7 +1065,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         if !hardwareKeys(presses, false) { super.pressesCancelled(presses, with: event) }
     }
 
-    /// 外接键盘：按物理键发（游戏要按下 / 松开）；长按 Esc 放开锁定的鼠标
+    /// 外接键盘：按物理键发（游戏要按下 / 松开）；长按 Esc 放开锁定的鼠�?
     private func hardwareKeys(_ presses: Set<UIPress>, _ down: Bool) -> Bool {
         guard session.phase == .live, !session.viewOnly, !menuOpen else { return false }
         var handled = false
@@ -1136,7 +1138,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         for (b, name) in buttons {
             b?.pressedChangedHandler = { [weak self] _, _, down in
                 guard let self, self.session.phase == .live, !self.session.viewOnly, !self.menuOpen else { return }
-                // GCMouse 绕过 UIKit 命中测试。只转发在远程画面按下的键，拖出细线或收起菜单后的松手也不能穿透。
+                // GCMouse 绕过 UIKit 命中测试。只转发在远程画面按下的键，拖出细线或收起菜单后的松手也不能穿透�?
                 if down {
                     guard !self.menuEdge.capturesMouse else { return }
                     self.remoteMouseButtons.insert(name)
@@ -1150,7 +1152,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
         setNeedsUpdateOfPrefersPointerLocked()
     }
 
-    /// 没有 GameController 的鼠标时（例如模拟器）：鼠标按下也是一种触摸
+    /// 没有 GameController 的鼠标时（例如模拟器）：鼠标按下也是一种触�?
     private func mouseTouch(_ t: UITouch, _ e: UIEvent?, _ phase: UITouch.Phase) {
         guard phase == .began || mouseButtonDown != nil || !remoteMouseButtons.isEmpty else { return }
         let p = t.location(in: view)
@@ -1211,7 +1213,7 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
             disconnect: { [weak self] in self?.close() },
             minimize: { [weak self] in self?.app.showingSession = false }
         ))
-        // 全屏透明的独立控制器负责拦截面板外的触摸；画面仍在下面实时播放。
+        // 全屏透明的独立控制器负责拦截面板外的触摸；画面仍在下面实时播放�?
         let host = SessionMenuHost(rootView: menu)
         host.modalPresentationStyle = .overFullScreen
         host.view.backgroundColor = .clear
@@ -1295,12 +1297,11 @@ final class SessionController: UIViewController, Gestures.Out, UIPointerInteract
     }
 }
 
-/// 远程画面上界面层的状态（SwiftUI 部分观察）
-@Observable
-final class SessionUIState {
+/// 远程画面上界面层的状态（SwiftUI 部分观察�?
+final class SessionUIState: ObservableObject {
     var hasVideo = false
-    /// 菜单里选的操作方式：trackpad / touch；nil = 按设置
-    var mode: String?
+    /// 菜单里选的操作方式：trackpad / touch；nil = 按设�?
+    @Published var mode: String?
     var effectiveMode = Gestures.Mode.trackpad
 }
 
@@ -1313,7 +1314,7 @@ final class FilePickerDelegate: NSObject, UIDocumentPickerDelegate {
 /// 把远程画面（UIKit）全屏推出来、收回去（AppModel.showingSession 改了就调用）
 @MainActor
 enum SessionPresenter {
-    /// 设备的左右方向和界面相反。平放或方向未知时，不沿用远程桌面强制的横屏。
+    /// 设备的左右方向和界面相反。平放或方向未知时，不沿用远程桌面强制的横屏�?
     static func homeOrientation(for device: UIDeviceOrientation) -> UIInterfaceOrientationMask {
         switch device {
         case .landscapeLeft: return .landscapeRight
@@ -1328,11 +1329,11 @@ enum SessionPresenter {
         if let current = findSession(root) {
             if app.showingSession, current.session === app.session { return }
             guard !current.isBeingDismissed, let host = current.presentingViewController else { return }
-            // 先读手机方向，再收回整个会话（包括它上面的菜单）。仅请求 .all 不会离开横屏。
+            // 先读手机方向，再收回整个会话（包括它上面的菜单）。仅请求 .all 不会离开横屏�?
             let target = current.homeOrientation
             host.dismiss(animated: !app.showingSession) {
                 if app.showingSession {
-                    // 旧会话退出期间可能已经连上了另一台设备。
+                    // 旧会话退出期间可能已经连上了另一台设备�?
                     sync(app)
                 } else if let target {
                     root.setNeedsUpdateOfSupportedInterfaceOrientations()
@@ -1350,7 +1351,7 @@ enum SessionPresenter {
     }
 
     static func findSession(_ root: UIViewController) -> SessionController? {
-        var v: UIViewController? = root
+        @Published var v: UIViewController? = root
         while let c = v {
             if let s = c as? SessionController { return s }
             v = c.presentedViewController

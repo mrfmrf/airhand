@@ -12,21 +12,18 @@ struct AirhandApp: App {
         WindowGroup {
             RootView(app: app)
                 .preferredColorScheme(.dark)
-                .tint(Theme.accent)
+                .accentColor(Theme.accent)
         }
-        .onChange(of: phase) { _, p in
-            app.setForeground(p == .active)
-            app.session?.setBackground(p == .background)
-            if p == .active {
+        .onChange(of: phase) {
+            app.setForeground(phase == .active)
+            app.session?.setBackground(phase == .background)
+            if phase == .active {
                 app.hostLive = HostLive.load()
-                // 自动检查更新（打开了的话，最多 6 小时一次）：找到了提示一次，点“查看”打开发布页面
                 app.updater.autoCheck()
             }
-            // 切到别的应用一会儿（复制个东西）再回来，会话不断：系统给的后台时间里连接保持着（终端也是；
-            // 被系统挂起断了的话，对方把终端留着，回来时重连接回原来的终端）
-            if p == .background, app.session != nil || !app.terminals.isEmpty {
+            if phase == .background, app.session != nil || !app.terminals.isEmpty {
                 BackgroundTask.begin()
-            } else if p == .active {
+            } else if phase == .active {
                 BackgroundTask.end()
             }
         }
@@ -55,8 +52,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        // 菜单也跟着所在窗口的远程画面转。会话收回后不在 App 上留下方向锁。
-        if let root = window?.rootViewController, let session = SessionPresenter.findSession(root), !session.isBeingDismissed {
+        // 菜单也跟着所在窗口的远程画面转。会话收回后不在 App 上留下方向锁�?        if let root = window?.rootViewController, let session = SessionPresenter.findSession(root), !session.isBeingDismissed {
             return session.supportedInterfaceOrientations
         }
         return UIDevice.current.userInterfaceIdiom == .phone ? .allButUpsideDown : .all
@@ -64,7 +60,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 
 struct RootView: View {
-    @Bindable var app: AppModel
+    @ObservedObject var app: AppModel
 
     var body: some View {
         TabView(selection: $app.tab) {
@@ -81,8 +77,7 @@ struct RootView: View {
         .toasts(app)
         .onOpenURL { url in app.open(url) }
         #if DEBUG
-        .task {
-            // 开发用：xcrun simctl launch <模拟器> app.airhand.ios -AirhandConnect 123456 [-AirhandPairing 654321]
+        .onAppear {
             switch UserDefaults.standard.string(forKey: "AirhandTab") {
             case "share": app.tab = .share
             case "settings": app.tab = .settings
@@ -90,14 +85,21 @@ struct RootView: View {
             }
             if UserDefaults.standard.bool(forKey: "AirhandHostSelfTest") { DebugHost.start() }
             if let code = UserDefaults.standard.string(forKey: "AirhandConnect") {
-                try? await Task.sleep(for: .seconds(1.5))
-                app.connect(code: code, pairing: UserDefaults.standard.string(forKey: "AirhandPairing"))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    app.connect(code: code, pairing: UserDefaults.standard.string(forKey: "AirhandPairing"))
+                }
             }
         }
         #endif
         .sheet(item: $app.pairingFor) { req in
-            PairingSheet(app: app, request: req)
-                .presentationDetents([.medium, .large])
+            Group {
+                if #available(iOS 16.0, *) {
+                    PairingSheet(app: app, request: req)
+                        .presentationDetents([.medium, .large])
+                } else {
+                    PairingSheet(app: app, request: req)
+                }
+            }
         }
     }
 }

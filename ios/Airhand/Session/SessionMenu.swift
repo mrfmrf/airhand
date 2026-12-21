@@ -13,8 +13,7 @@ struct SessionMenuActions {
     var minimize: () -> Void
 }
 
-/// 菜单本身不能改变会话锁定的横竖屏方向。
-final class SessionMenuHost: UIHostingController<SessionMenu> {
+/// 菜单本身不能改变会话锁定的横竖屏方向�?final class SessionMenuHost: UIHostingController<SessionMenu> {
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         presentingViewController?.supportedInterfaceOrientations ?? super.supportedInterfaceOrientations
     }
@@ -35,10 +34,9 @@ private extension SessionTab {
     }
 }
 
-/// 和 Android 一样，页签靠近打开菜单的那一侧。侧栏和内容分别滚动，关闭按钮始终可见。
-struct SessionMenu: View {
-    @Bindable var app: AppModel
-    @Bindable var session: RemoteSession
+/// �?Android 一样，页签靠近打开菜单的那一侧。侧栏和内容分别滚动，关闭按钮始终可见�?struct SessionMenu: View {
+    @ObservedObject var app: AppModel
+    @ObservedObject var session: RemoteSession
     let ui: SessionUIState
     let right: Bool
     let actions: SessionMenuActions
@@ -69,7 +67,7 @@ struct SessionMenu: View {
                     .frame(width: width, height: height)
                     .background(LinearGradient(colors: [Color(hex: 0x27324B), Theme.bg, Color(hex: 0x1B2041)],
                                                startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.8))
-                    .background(.thinMaterial)
+                    .background(.systemMaterial)
                     .clipShape(shape)
                     .overlay(shape.strokeBorder(.white.opacity(0.18)))
                     .contentShape(Rectangle())
@@ -88,8 +86,7 @@ struct SessionMenu: View {
         }
     }
 
-    /// 退场动画结束前保留整层命中区域。打开键盘、选文件等操作要等控制器收回后再执行。
-    private func close(then perform: @escaping () -> Void = {}) {
+    /// 退场动画结束前保留整层命中区域。打开键盘、选文件等操作要等控制器收回后再执行�?    private func close(then perform: @escaping () -> Void = {}) {
         guard visible else { return }
         withAnimation(reduceMotion ? nil : .easeIn(duration: 0.16), completionCriteria: .removed) {
             visible = false
@@ -115,7 +112,7 @@ struct SessionMenu: View {
                                     .multilineTextAlignment(.center)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .frame(maxWidth: .infinity, minHeight: 44)
-                                    .background(.white.opacity(item == page ? 0.16 : 0), in: RoundedRectangle(cornerRadius: 12))
+                                    .background(.white.opacity(item == page ? 0.16 : 0)).clipShape(RoundedRectangle(cornerRadius: 12))
                                     .contentShape(Rectangle())
                             }
                             .accessibilityAddTraits(item == page ? .isSelected : [])
@@ -123,7 +120,7 @@ struct SessionMenu: View {
                     }
                     .buttonStyle(.plain)
                     .padding(3)
-                    .background(.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 15))
+                    .background(.black.opacity(0.22)).clipShape(RoundedRectangle(cornerRadius: 15))
                     .padding(10)
                 } else if tab != .quick {
                     Text(page == .help ? GestureHelp(mode: ui.effectiveMode).title : L.t(page.rawValue)).font(.headline)
@@ -155,15 +152,21 @@ struct SessionMenu: View {
                             Button { selected = item } label: {
                                 VStack(spacing: compact ? 1 : 4) {
                                     Image(systemName: item.icon).font(.system(size: compact ? 18 : 21))
-                                        .overlay(alignment: .topTrailing) {
-                                            if marked(item) { Circle().fill(Theme.good).frame(width: 7, height: 7) }
-                                        }
+                                        .overlay(
+                                            HStack {
+                                                Spacer()
+                                                VStack {
+                                                    if marked(item) { Circle().fill(Theme.good).frame(width: 7, height: 7) }
+                                                    Spacer()
+                                                }
+                                            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        )
                                     Text(L.t(item.rawValue)).font(.caption2.weight(.semibold))
                                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                                 }
-                                .foregroundStyle(active ? .white : Theme.sub)
+                                .foregroundColor(active ? .white : Theme.sub)
                                 .frame(maxWidth: .infinity, minHeight: compact ? 44 : 54)
-                                .background(Theme.gradient.opacity(active ? 0.6 : 0), in: RoundedRectangle(cornerRadius: 15))
+                                .background(Theme.gradient.opacity(active ? 0.6 : 0)).clipShape(RoundedRectangle(cornerRadius: 15))
                                 .contentShape(Rectangle())
                             }
                             .accessibilityAddTraits(active ? .isSelected : [])
@@ -227,7 +230,7 @@ private struct MenuLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(L.t(title))
-            Text(L.t(detail)).font(.caption).foregroundStyle(Theme.sub)
+            Text(L.t(detail)).font(.caption).foregroundColor(Theme.sub)
         }
     }
 }
@@ -259,12 +262,12 @@ private struct QuickPage: View {
                         Toggle(isOn: Binding(get: { session.viewOnly }, set: session.setViewOnly)) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Label(L.t("view_only"), systemImage: locked ? "lock" : "eye").font(.subheadline.weight(.semibold))
-                                Text(locked ? session.viewOnlyLabel : L.t("view_only_hint")).font(.caption).foregroundStyle(Theme.sub)
+                                Text(locked ? session.viewOnlyLabel : L.t("view_only_hint")).font(.caption).foregroundColor(Theme.sub)
                             }
                         }
                         .disabled(locked || session.viewOnlyPending || session.phase != .live)
                         .padding(10)
-                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+                        .background(.white.opacity(0.08)).clipShape(RoundedRectangle(cornerRadius: 14))
                     }
                     tiles
                     if let size = session.extensionSize, session.extensionState == .on {
@@ -283,7 +286,7 @@ private struct QuickPage: View {
                             }
                             if session.extensionShared || !session.extensionPositionSupported {
                                 Text(L.t(session.extensionShared ? "extension_shared" : "extension_update"))
-                                    .font(.footnote).foregroundStyle(Theme.sub)
+                                    .font(.footnote).foregroundColor(Theme.sub)
                             }
                         }
                     }
@@ -292,7 +295,7 @@ private struct QuickPage: View {
                             HStack {
                                 Label(L.t("virtual_title"), systemImage: "display")
                                 Spacer()
-                                Image(systemName: "chevron.forward").foregroundStyle(Theme.sub)
+                                Image(systemName: "chevron.forward").foregroundColor(Theme.sub)
                             }
                             .font(.subheadline).frame(minHeight: 44).contentShape(Rectangle())
                         }
@@ -301,9 +304,9 @@ private struct QuickPage: View {
                     if session.privacyState != nil, !session.viewOnly { PrivacyControl(session: session) }
                     Button(role: .destructive) { finish(actions.disconnect) } label: {
                         Label(L.t("disconnect"), systemImage: "xmark.circle")
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.bad)
+                            .font(.subheadline.weight(.semibold)).foregroundColor(Theme.bad)
                             .frame(maxWidth: .infinity, minHeight: 46)
-                            .background(Theme.bad.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                            .background(Theme.bad.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 14))
                     }
                 }
                 .padding(14)
@@ -325,9 +328,9 @@ private struct QuickPage: View {
                     }
                 }
             }
-            Text(statsLine).font(.caption).foregroundStyle(Theme.sub)
+            Text(statsLine).font(.caption).foregroundColor(Theme.sub)
             if let stats = session.stats, let details = routeDetails(stats) {
-                Text(details).font(.caption).foregroundStyle(Theme.sub)
+                Text(details).font(.caption).foregroundColor(Theme.sub)
             }
         }
     }
@@ -414,7 +417,7 @@ private struct QuickPage: View {
                 Text(title).font(.caption.weight(.medium)).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(on ? .white : Theme.text)
+            .foregroundColor(on ? .white : Theme.text)
             .padding(5)
             .frame(maxWidth: .infinity, minHeight: 58)
             .background {
@@ -429,8 +432,7 @@ private struct QuickPage: View {
     }
 }
 
-/// 只显示本端算出的数字，不能把本机的安全码再画到对方一侧，让人误以为已经核对过。
-private struct SafetyCodeButton: View {
+/// 只显示本端算出的数字，不能把本机的安全码再画到对方一侧，让人误以为已经核对过�?private struct SafetyCodeButton: View {
     let code: String
     let remote: OsKind
     @State private var showingHelp = false
@@ -442,7 +444,7 @@ private struct SafetyCodeButton: View {
                 Image(systemName: "info.circle").accessibilityHidden(true)
             }
             .font(.footnote.weight(.medium)).monospacedDigit()
-            .foregroundStyle(Theme.c3)
+            .foregroundColor(Theme.c3)
             .frame(minHeight: 44).contentShape(Rectangle())
         }
         .accessibilityHint(L.t("safety_title"))
@@ -454,13 +456,13 @@ private struct SafetyCodeButton: View {
                         Card {
                             VStack(spacing: 14) {
                                 diagram
-                                Text(L.t("safety_relay")).font(.footnote).foregroundStyle(Theme.sub)
+                                Text(L.t("safety_relay")).font(.footnote).foregroundColor(Theme.sub)
                             }
                             .frame(maxWidth: .infinity)
                         }
                         Text(L.t("safety_check"))
-                        Label(L.t("safety_match"), systemImage: "checkmark.circle.fill").foregroundStyle(Theme.good)
-                        Label(L.t("safety_mismatch"), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn)
+                        Label(L.t("safety_match"), systemImage: "checkmark.circle.fill").foregroundColor(Theme.good)
+                        Label(L.t("safety_mismatch"), systemImage: "exclamationmark.triangle.fill").foregroundColor(Theme.warn)
                     }
                     .padding(20)
                     .frame(maxWidth: 560)
@@ -481,7 +483,7 @@ private struct SafetyCodeButton: View {
     private var diagram: some View {
         let local = device(UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone", "settings_this_device", code)
         let peer = device(remote.symbol, "safety_peer", L.t("safety_read_peer"))
-        let lock = Label(L.t("safety_encrypted"), systemImage: "lock.fill").font(.caption).foregroundStyle(Theme.good)
+        let lock = Label(L.t("safety_encrypted"), systemImage: "lock.fill").font(.caption).foregroundColor(Theme.good)
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 16) { local; lock; peer }.fixedSize(horizontal: true, vertical: false)
             VStack(spacing: 16) { local; lock; peer }
@@ -490,20 +492,18 @@ private struct SafetyCodeButton: View {
 
     private func device(_ icon: String, _ title: String, _ detail: String) -> some View {
         VStack(spacing: 6) {
-            Image(systemName: icon).font(.title).foregroundStyle(Theme.c3).accessibilityHidden(true)
-            Text(L.t(title)).font(.caption).foregroundStyle(Theme.sub)
+            Image(systemName: icon).font(.title).foregroundColor(Theme.c3).accessibilityHidden(true)
+            Text(L.t(title)).font(.caption).foregroundColor(Theme.sub)
             Text(detail).font(.headline).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
     }
 }
 
-// ───────────────────────────── 快捷键 ─────────────────────────────
+// ───────────────────────────── 快捷�?─────────────────────────────
 
-/// 快捷键页：控制手机时是对方支持的系统操作；控制电脑时是按对方系统的快捷键，可以添加、改（铅笔）、
-/// 点“编辑”后拖动排序、删自己加的。和键盘的快捷键面板是同一份列表（`ShortcutStore`）
-struct ShortcutsPage: View {
-    @Bindable var app: AppModel
+/// 快捷键页：控制手机时是对方支持的系统操作；控制电脑时是按对方系统的快捷键，可以添加、改（铅笔）�?/// 点“编辑”后拖动排序、删自己加的。和键盘的快捷键面板是同一份列表（`ShortcutStore`�?struct ShortcutsPage: View {
+    @ObservedObject var app: AppModel
     let session: RemoteSession
     let close: () -> Void
     @State private var editMode = EditMode.inactive
@@ -592,11 +592,11 @@ struct QualityPage: View {
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(L.t("preset_\(p.rawValue)")).foregroundStyle(Theme.text)
-                                Text(L.t("preset_\(p.rawValue)_desc")).font(.caption).foregroundStyle(Theme.sub)
+                                Text(L.t("preset_\(p.rawValue)")).foregroundColor(Theme.text)
+                                Text(L.t("preset_\(p.rawValue)_desc")).font(.caption).foregroundColor(Theme.sub)
                             }
                             Spacer()
-                            if Preset.match(session.quality) == p { Image(systemName: "checkmark").foregroundStyle(Theme.c3) }
+                            if Preset.match(session.quality) == p { Image(systemName: "checkmark").foregroundColor(Theme.c3) }
                         }
                     }
                 }
@@ -608,9 +608,9 @@ struct QualityPage: View {
                     session.setCodec(nil)
                 } label: {
                     HStack {
-                        Text(L.t("codec_auto_value", usable.first?.short ?? "H.264")).foregroundStyle(Theme.text)
+                        Text(L.t("codec_auto_value", usable.first?.short ?? "H.264")).foregroundColor(Theme.text)
                         Spacer()
-                        if auto { Image(systemName: "checkmark").foregroundStyle(Theme.c3) }
+                        if auto { Image(systemName: "checkmark").foregroundColor(Theme.c3) }
                     }
                 }
                 ForEach(usable) { c in
@@ -618,15 +618,15 @@ struct QualityPage: View {
                         session.setCodec(c)
                     } label: {
                         HStack {
-                            Text(c.label).foregroundStyle(Theme.text)
+                            Text(c.label).foregroundColor(Theme.text)
                             Spacer()
-                            if !auto && session.quality.codec == c { Image(systemName: "checkmark").foregroundStyle(Theme.c3) }
+                            if !auto && session.quality.codec == c { Image(systemName: "checkmark").foregroundColor(Theme.c3) }
                         }
                     }
                 }
                 if let e = session.encoder {
                     Text(L.t("encoder_info", e.codec.label, e.width, e.height, e.name, e.hardware ? L.t("hardware") : L.t("software")))
-                        .font(.caption).foregroundStyle(Theme.sub)
+                        .font(.caption).foregroundColor(Theme.sub)
                 }
             }
         }
@@ -681,10 +681,10 @@ struct ClipboardPage: View {
 
     private func item(_ icon: String, _ t: String, _ d: String) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: icon).foregroundStyle(Theme.c3).frame(width: 26)
+            Image(systemName: icon).foregroundColor(Theme.c3).frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
-                Text(L.t(t)).foregroundStyle(Theme.text)
-                Text(L.t(d)).font(.caption).foregroundStyle(Theme.sub)
+                Text(L.t(t)).foregroundColor(Theme.text)
+                Text(L.t(d)).font(.caption).foregroundColor(Theme.sub)
             }
         }
     }
@@ -716,13 +716,13 @@ struct DisplaysPage: View {
                     close()
                 } label: {
                     HStack {
-                        Image(systemName: "display").foregroundStyle(Theme.c3)
+                        Image(systemName: "display").foregroundColor(Theme.c3)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(d.name.isEmpty ? L.t("display_n", d.index + 1) : d.name).foregroundStyle(Theme.text)
-                            Text("\(d.width)×\(d.height)\(d.primary ? " · " + L.t("display_primary") : "")").font(.caption).foregroundStyle(Theme.sub)
+                            Text(d.name.isEmpty ? L.t("display_n", d.index + 1) : d.name).foregroundColor(Theme.text)
+                            Text("\(d.width)×\(d.height)\(d.primary ? " · " + L.t("display_primary") : "")").font(.caption).foregroundColor(Theme.sub)
                         }
                         Spacer()
-                        if d.index == session.currentDisplay { Image(systemName: "checkmark").foregroundStyle(Theme.c3) }
+                        if d.index == session.currentDisplay { Image(systemName: "checkmark").foregroundColor(Theme.c3) }
                     }
                 }
             }
@@ -745,7 +745,7 @@ private struct VirtualDisplayPage: View {
                 if display.width > 0 {
                     Text("\(display.width) × \(display.height)" + (display.actualScale > 0 ? " · \(display.actualScale)%" : ""))
                 }
-                Text(L.t("virtual_\(display.state)")).font(.footnote).foregroundStyle(Theme.sub)
+                Text(L.t("virtual_\(display.state)")).font(.footnote).foregroundColor(Theme.sub)
                 if session.extensionSize == nil {
                     Section(L.t("virtual_resolution")) {
                         Picker(L.t("virtual_resolution"), selection: $mode) {
@@ -766,7 +766,7 @@ private struct VirtualDisplayPage: View {
                             }
                             .keyboardType(.numberPad)
                         }
-                        if invalid { Text(L.t("extension_invalid")).font(.footnote).foregroundStyle(Theme.bad) }
+                        if invalid { Text(L.t("extension_invalid")).font(.footnote).foregroundColor(Theme.bad) }
                     }
                 }
                 Picker(L.t("virtual_scale"), selection: $scale) {
@@ -785,9 +785,10 @@ private struct VirtualDisplayPage: View {
             mode = d.size.follow ? 1 : d.size.valid ? 2 : 0
             scale = d.scale
         }
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in screen = .localScreen() }
+        .background(GeometryReader { proxy in
+            Color.clear.onAppear { screen = ExtensionResolution.localScreen() }.onChange(of: proxy.size) { screen = ExtensionResolution.localScreen() }
+        })
         .pickerStyle(.menu)
-        .scrollDismissesKeyboard(.interactively)
     }
 
     private func setCustom(_ size: ExtensionResolution) {
@@ -810,9 +811,7 @@ private struct VirtualDisplayPage: View {
 
 // ───────────────────────────── 防窥模式 ─────────────────────────────
 
-/// 防窥模式：显示对方实际的屏幕和键鼠保护状态（和桌面版工具栏的盾牌菜单一样）。
-/// 开关下面写着现在怎么样：正在打开、开着、没能打开的原因、开不了的原因
-private struct PrivacyControl: View {
+/// 防窥模式：显示对方实际的屏幕和键鼠保护状态（和桌面版工具栏的盾牌菜单一样）�?/// 开关下面写着现在怎么样：正在打开、开着、没能打开的原因、开不了的原�?private struct PrivacyControl: View {
     let session: RemoteSession
 
     var body: some View {
@@ -820,8 +819,8 @@ private struct PrivacyControl: View {
             VStack(alignment: .leading, spacing: 4) {
                 Toggle(L.t("privacy_toggle"), isOn: Binding(get: { session.privacyState?.active ?? false }, set: session.setPrivacy))
                     .font(.subheadline.weight(.semibold)).disabled(!s.usable)
-                Text(hint(s)).font(.caption).foregroundStyle(s == .failed ? Theme.bad : Theme.sub)
-                if s.usable { Text(L.t("privacy_note")).font(.caption).foregroundStyle(Theme.sub) }
+                Text(hint(s)).font(.caption).foregroundColor(s == .failed ? Theme.bad : Theme.sub)
+                if s.usable { Text(L.t("privacy_note")).font(.caption).foregroundColor(Theme.sub) }
             }
         }
     }
@@ -834,7 +833,7 @@ private struct PrivacyControl: View {
         case .starting: return L.t(mac ? "privacy_starting_mac" : "privacy_starting")
         case .on: return L.t("privacy_on")
         case .screenOnly: return L.t("privacy_screen_only")
-        case .failed: return L.t("privacy_failed", session.privacyDetail ?? "—")
+        case .failed: return L.t("privacy_failed", session.privacyDetail ?? "�?)
         case .off: return L.t(mac ? "privacy_off_mac" : "privacy_off")
         }
     }
@@ -854,36 +853,36 @@ struct GamepadPage: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L.t("gamepad_toggle"))
                             Text(Self.hint(s, os: session.os, detail: session.gamepadDetail))
-                                .font(.caption).foregroundStyle(s == .ready ? Theme.sub : Theme.bad)
+                                .font(.caption).foregroundColor(s == .ready ? Theme.sub : Theme.bad)
                         }
                     }
                 }
                 Section(L.t("gamepads")) {
                     let pads = session.gamepads?.pads ?? []
                     if pads.isEmpty {
-                        Text(L.t("gamepad_none")).foregroundStyle(Theme.sub)
+                        Text(L.t("gamepad_none")).foregroundColor(Theme.sub)
                     }
                     ForEach(pads) { p in
                         HStack {
                             Text("\(p.pad + 1). \(p.name)")
                             Spacer()
-                            if !p.rumble { Text(L.t("gamepad_no_rumble")).font(.caption).foregroundStyle(Theme.sub) }
+                            if !p.rumble { Text(L.t("gamepad_no_rumble")).font(.caption).foregroundColor(Theme.sub) }
                         }
                     }
                 }
             } else {
-                Text(L.t("session_reconnecting")).foregroundStyle(Theme.sub)
+                Text(L.t("session_reconnecting")).foregroundColor(Theme.sub)
             }
         }
     }
 
-    /// 对方能不能接手柄、为什么不能（和控制台的 gamepadHint 一样）
+    /// 对方能不能接手柄、为什么不能（和控制台�?gamepadHint 一样）
     static func hint(_ s: GamepadSupport, os: OsKind, detail: String?) -> String {
         switch s {
         case .ready: return L.t("gamepad_ready")
         case .noDriver: return L.t(os == .linux ? "gamepad_no_driver_linux" : "gamepad_no_driver_windows")
         case .noPermission: return L.t("gamepad_no_permission")
-        case .failed: return L.t("gamepad_failed", detail ?? "—")
+        case .failed: return L.t("gamepad_failed", detail ?? "�?)
         case .unsupported: return L.t(os == .mac ? "gamepad_unsupported_mac" : "gamepad_unsupported")
         }
     }
@@ -891,8 +890,7 @@ struct GamepadPage: View {
 
 // ───────────────────────────── 游戏按键 ─────────────────────────────
 
-/// 两个菜单共用同一份设置。用步进器，不和侧栏的横滑关闭手势冲突。
-private struct VirtualMouseOptions: View {
+/// 两个菜单共用同一份设置。用步进器，不和侧栏的横滑关闭手势冲突�?private struct VirtualMouseOptions: View {
     let store: GameStore
     let code: String
     var shortcut = false
@@ -933,26 +931,25 @@ struct GamePage: View {
                 Toggle(isOn: Binding(get: { store.pref(session.deviceId).enabled }, set: { store.setEnabled(session.deviceId, $0) })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L.t("game_show"))
-                        Text(L.t("game_show_desc")).font(.caption).foregroundStyle(Theme.sub)
+                        Text(L.t("game_show_desc")).font(.caption).foregroundColor(Theme.sub)
                     }
                 }
-                // 这里只放快捷开关，大小和不透明度在「鼠标与触控」里调。
-                VirtualMouseOptions(store: store, code: session.deviceId, shortcut: true)
+                // 这里只放快捷开关，大小和不透明度在「鼠标与触控」里调�?                VirtualMouseOptions(store: store, code: session.deviceId, shortcut: true)
             } footer: {
                 Text(L.t("game_tip"))
             }
             Section(L.t("game_layouts")) {
                 if store.layouts.isEmpty {
-                    Text(L.t("game_no_layouts")).foregroundStyle(Theme.sub)
+                    Text(L.t("game_no_layouts")).foregroundColor(Theme.sub)
                 }
                 ForEach(store.layouts) { l in
                     let selected = (store.active(session.deviceId)?.id ?? store.pref(session.deviceId).layout) == l.id
                     Button { store.select(session.deviceId, l.id) } label: {
                         HStack {
-                            Image(systemName: selected ? "largecircle.fill.circle" : "circle").foregroundStyle(selected ? Theme.c3 : Theme.faint)
+                            Image(systemName: selected ? "largecircle.fill.circle" : "circle").foregroundColor(selected ? Theme.c3 : Theme.faint)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(l.name).foregroundStyle(Theme.text)
-                                Text("\(l.items.count)").font(.caption).foregroundStyle(Theme.sub)
+                                Text(l.name).foregroundColor(Theme.text)
+                                Text("\(l.items.count)").font(.caption).foregroundColor(Theme.sub)
                             }
                             Spacer()
                             Menu {
@@ -961,7 +958,7 @@ struct GamePage: View {
                                 Button { _ = store.duplicate(l) } label: { Label(L.t("game_duplicate"), systemImage: "plus.square.on.square") }
                                 Button(role: .destructive) { deleting = l } label: { Label(L.t("delete"), systemImage: "trash") }
                             } label: {
-                                Image(systemName: "ellipsis.circle").font(.title3).foregroundStyle(Theme.sub).frame(width: 40, height: 36)
+                                Image(systemName: "ellipsis.circle").font(.title3).foregroundColor(Theme.sub).frame(width: 40, height: 36)
                             }
                         }
                     }
@@ -974,7 +971,7 @@ struct GamePage: View {
                 }
             }
         }
-        .confirmationDialog(L.t("game_new_title"), isPresented: $newSheet, titleVisibility: .visible) {
+        .alert(L.t("game_new_title"), isPresented: $newSheet) {
             Button(L.t("game_tpl_shooter")) { create(GameTemplates.shooter()) }
             Button(L.t("game_tpl_skills")) { create(GameTemplates.skills()) }
             Button(L.t("game_tpl_arrows")) { create(GameTemplates.arrows()) }
@@ -992,8 +989,7 @@ struct GamePage: View {
             }
             Button(L.t("cancel"), role: .cancel) { renaming = nil }
         }
-        .confirmationDialog(deleting.map { L.t("game_delete_title", $0.name) } ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible) {
+        .alert(deleting.map { L.t("game_delete_title", $0.name) } ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             Button(L.t("delete"), role: .destructive) {
                 if let d = deleting { store.delete(d.id) }
                 deleting = nil

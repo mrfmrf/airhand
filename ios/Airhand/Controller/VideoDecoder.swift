@@ -3,7 +3,7 @@ import CoreMedia
 import Foundation
 import VideoToolbox
 
-/// 一帧画面（媒体包，负载从 `offset` 开始）。确认至多执行一次
+/// 一帧画面（媒体包，负载�?`offset` 开始）。确认至多执行一�?
 final class VideoPacket {
     let seq: UInt32
     let key: Bool
@@ -37,12 +37,12 @@ final class VideoPacket {
     var length: Int { data.count - offset }
 }
 
-/// 硬件解码（VideoToolbox），解完马上显示（AVSampleBufferDisplayLayer，标记为立即显示，不排队等时钟）。
+/// 硬件解码（VideoToolbox），解完马上显示（AVSampleBufferDisplayLayer，标记为立即显示，不排队等时钟）�?
 ///
-/// * 低延迟模式送进解码器后确认；音画同步模式在有界等待队列里确认（主动等待不能被当成网络拥塞）；
-/// * 格式 / 分辨率 / 参数集变了、解码出错、回到前台：重建解码器，从下一个关键帧开始（主动要关键帧）；
-/// * 没有画面视图（不在屏幕上）时收到的帧直接确认、丢掉。
-/// 和 Android 的 VideoDecoder.kt 是同一套规则。
+/// * 低延迟模式送进解码器后确认；音画同步模式在有界等待队列里确认（主动等待不能被当成网络拥塞）�?
+/// * 格式 / 分辨�?/ 参数集变了、解码出错、回到前台：重建解码器，从下一个关键帧开始（主动要关键帧）；
+/// * 没有画面视图（不在屏幕上）时收到的帧直接确认、丢掉�?
+/// �?Android �?VideoDecoder.kt 是同一套规则�?
 final class VideoDecoder {
     private let queue = DispatchQueue(label: "airhand.decode", qos: .userInteractive)
     private let sync: AvSync
@@ -64,7 +64,7 @@ final class VideoDecoder {
     private var failures = 0
     private var displaySerial: UInt64 = 0
     private var lastDisplayed: UInt64 = 0
-    /// 每次挂上显示层都等它自己的第一帧，和 layer 一起在解码队列上更新。
+    /// 每次挂上显示层都等它自己的第一帧，�?layer 一起在解码队列上更新�?
     private var onFirstFrame: (() -> Void)?
 
     init(sync: AvSync, requestKeyframe: @escaping () -> Void, onTooLarge: @escaping (Codec, Int, Int) -> Void) {
@@ -73,7 +73,7 @@ final class VideoDecoder {
         self.onTooLarge = onTooLarge
     }
 
-    /// 本机能硬件解码的格式（H.264 总是可以）
+    /// 本机能硬件解码的格式（H.264 总是可以�?
     static let decodable: [Codec] = {
         var out: [Codec] = [.h264]
         if VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) { out.append(.h265) }
@@ -81,7 +81,7 @@ final class VideoDecoder {
         return out
     }()
 
-    /// 画面视图换了（出现、消失）。换了就从关键帧重新开始
+    /// 画面视图换了（出现、消失）。换了就从关键帧重新开�?
     func setLayer(_ l: AVSampleBufferDisplayLayer?, onFirstFrame: (() -> Void)? = nil) {
         queue.async {
             if self.released || self.layer === l { return }
@@ -99,7 +99,7 @@ final class VideoDecoder {
     /// 开关音画同步、声音结束：重新计算等待时间
     func refreshTiming() { queue.async { self.feed() } }
 
-    /// 会话断了重连：之前排队的帧属于旧会话，丢掉（不再确认），从关键帧重新开始
+    /// 会话断了重连：之前排队的帧属于旧会话，丢掉（不再确认），从关键帧重新开�?
     func resetStream() {
         queue.async {
             self.pending.removeAll()
@@ -109,7 +109,7 @@ final class VideoDecoder {
         }
     }
 
-    /// 回到前台：系统可能已经让解码器失效了，从关键帧重新开始
+    /// 回到前台：系统可能已经让解码器失效了，从关键帧重新开�?
     func restart() {
         queue.async {
             self.dropPending()
@@ -277,7 +277,7 @@ final class VideoDecoder {
     }
 
     private func releaseSession() {
-        // 换格式或重连后可能仍是同一个显示层，旧流的定时显示也必须作废。
+        // 换格式或重连后可能仍是同一个显示层，旧流的定时显示也必须作废�?
         lastDisplayed = displaySerial
         if let s = session {
             VTDecompressionSessionInvalidate(s)
@@ -323,7 +323,7 @@ final class VideoDecoder {
         askKeyframe(force: failures < 3)
     }
 
-    /// 解出来的画面交给显示层（立即显示；音画同步时最多再等 50 ms）
+    /// 解出来的画面交给显示层（立即显示；音画同步时最多再�?50 ms�?
     private func show(_ image: CVImageBuffer, pts: Int64) {
         guard let layer else { return }
         if imageFormat == nil || !CMVideoFormatDescriptionMatchesImageBuffer(imageFormat!, imageBuffer: image) {
@@ -342,7 +342,7 @@ final class VideoDecoder {
         displaySerial += 1
         let serial = displaySerial
         let enqueue = {
-            // 声音停了或时钟调整后，新帧可能先到显示时间，不能再倒退到旧帧。
+            // 声音停了或时钟调整后，新帧可能先到显示时间，不能再倒退到旧帧�?
             guard serial > self.lastDisplayed, self.layer === layer else { return }
             self.lastDisplayed = serial
             let r = layer.sampleBufferRenderer
@@ -388,7 +388,7 @@ final class VideoDecoder {
         return sample
     }
 
-    /// 关键帧里的参数集：H.264 是 SPS、PPS，HEVC 是 VPS、SPS、PPS，AV1 是序列头 OBU
+    /// 关键帧里的参数集：H.264 �?SPS、PPS，HEVC �?VPS、SPS、PPS，AV1 是序列头 OBU
     static func parameterSets(_ p: VideoPacket) -> [Data] {
         p.data.withUnsafeBytes { raw -> [Data] in
             let b = UnsafeRawBufferPointer(rebasing: raw[p.offset...])
@@ -422,7 +422,7 @@ private func withPointers(_ sets: [Data], _ f: (UnsafePointer<UnsafePointer<UInt
     return ptrs.withUnsafeBufferPointer { pp in sizes.withUnsafeBufferPointer { ss in f(pp.baseAddress!, ss.baseAddress!) } }
 }
 
-/// Annex-B 码流（起始码分隔的 NAL 单元）
+/// Annex-B 码流（起始码分隔�?NAL 单元�?
 enum AnnexB {
     /// 各个 NAL 单元（不含起始码）的范围
     static func split(_ b: UnsafeRawBufferPointer) -> [Range<Int>] {
@@ -447,7 +447,7 @@ enum AnnexB {
         return out
     }
 
-    /// 换成 4 字节长度前缀（VideoToolbox 要的格式），参数集和分隔符不放进去（在格式描述里）
+    /// 换成 4 字节长度前缀（VideoToolbox 要的格式），参数集和分隔符不放进去（在格式描述里�?
     static func toLengthPrefixed(_ b: UnsafeRawBufferPointer, codec: Codec) -> Data {
         var out = Data(capacity: b.count + 16)
         for r in split(b) {
@@ -462,9 +462,9 @@ enum AnnexB {
     }
 }
 
-/// AV1：OBU 码流（低开销格式，带长度字段）
+/// AV1：OBU 码流（低开销格式，带长度字段�?
 enum AV1 {
-    /// 各个 OBU：(类型, 整个 OBU 的范围)
+    /// 各个 OBU�?类型, 整个 OBU 的范�?
     static func obus(_ b: UnsafeRawBufferPointer) -> [(type: UInt8, range: Range<Int>)] {
         var out: [(UInt8, Range<Int>)] = []
         var i = 0

@@ -1,8 +1,8 @@
+import Combine
 import SwiftUI
 import UIKit
-import Observation
 
-/// 画面还没来、断线重连、对方离线、会话结束时盖在画面上的那一层
+/// 画面还没来、断线重连、对方离线、会话结束时盖在画面上的那一�?
 struct SessionOverlay: View {
     let session: RemoteSession
     let ui: SessionUIState
@@ -33,16 +33,16 @@ struct SessionOverlay: View {
                     button(L.t("disconnect"), close)
                 case .waitingHost:
                     DeviceIcon(os: session.os, size: 64).opacity(0.7)
-                    Text(L.t("session_waiting_host", session.hostName)).font(.title3.weight(.semibold)).foregroundStyle(.white)
-                    Text(L.t("session_waiting_host_detail")).font(.subheadline).foregroundStyle(Theme.sub)
+                    Text(L.t("session_waiting_host", session.hostName)).font(.title3.weight(.semibold)).foregroundColor(.white)
+                    Text(L.t("session_waiting_host_detail")).font(.subheadline).foregroundColor(Theme.sub)
                     HStack(spacing: 12) {
                         button(L.t("retry")) { session.retryNow() }
                         button(L.t("disconnect"), close)
                     }
                 case .ended(let p), .failed(let p):
-                    Image(systemName: "bolt.horizontal.circle").font(.system(size: 48)).foregroundStyle(Theme.sub)
-                    Text(L.t("session_ended")).font(.title3.weight(.semibold)).foregroundStyle(.white)
-                    Text(Messages.problem(p)).font(.subheadline).foregroundStyle(Theme.sub).multilineTextAlignment(.center)
+                    Image(systemName: "bolt.horizontal.circle").font(.system(size: 48)).foregroundColor(Theme.sub)
+                    Text(L.t("session_ended")).font(.title3.weight(.semibold)).foregroundColor(.white)
+                    Text(Messages.problem(p)).font(.subheadline).foregroundColor(Theme.sub).multilineTextAlignment(.center)
                     button(L.t("close"), close)
                 case .closed:
                     EmptyView()
@@ -56,8 +56,8 @@ struct SessionOverlay: View {
 
     private func spinner(_ text: String) -> some View {
         VStack(spacing: 14) {
-            ProgressView().controlSize(.large).tint(.white)
-            Text(text).font(.headline).foregroundStyle(.white).multilineTextAlignment(.center)
+            ProgressView().accentColor(.white)
+            Text(text).font(.headline).foregroundColor(.white).multilineTextAlignment(.center)
         }
     }
 
@@ -66,14 +66,14 @@ struct SessionOverlay: View {
     }
 }
 
-/// 画面顶上的提示：被控端的问题（缺权限、采集失败）、只能看、剪贴板来了这类短提示
+/// 画面顶上的提示：被控端的问题（缺权限、采集失败）、只能看、剪贴板来了这类短提�?
 struct SessionBanner: View {
     let session: RemoteSession
     let app: AppModel
     @State private var hidden: Set<String> = []
 
     private var lines: [(String, String, Color)] {
-        var out: [(String, String, Color)] = []
+        @Published var out: [(String, String, Color)] = []
         if session.viewOnly, session.phase == .live {
             out.append(("viewOnly", session.viewOnlyLabel, Theme.sub))
         }
@@ -89,20 +89,22 @@ struct SessionBanner: View {
         VStack(spacing: 8) {
             if let t = app.toast {
                 HStack(spacing: 10) {
-                    Text(t.text).font(.footnote.weight(.medium)).foregroundStyle(.white)
+                    Text(t.text).font(.footnote.weight(.medium)).foregroundColor(.white)
                     if let a = t.action {
                         Button(a) {
                             app.toastAction?()
                             app.toast = nil
-                        }.font(.footnote.weight(.bold)).foregroundStyle(Theme.c3)
+                        }.font(.footnote.weight(.bold)).foregroundColor(Theme.c3)
                     }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 9)
-                .background(.ultraThinMaterial, in: Capsule())
+                .background(.systemMaterial).clipShape(Capsule())
                 .transition(.move(edge: .top).combined(with: .opacity))
-                .task(id: t.id) {
-                    try? await Task.sleep(for: .seconds(t.action == nil ? 2.4 : 6))
-                    if app.toast?.id == t.id { withAnimation { app.toast = nil } }
+                .onAppear {
+                    let delay = t.action == nil ? 2.4 : 6.0
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                        if app.toast?.id == t.id { withAnimation { app.toast = nil } }
+                    }
                 }
             }
             ForEach(lines, id: \.0) { k, text, color in
@@ -110,12 +112,12 @@ struct SessionBanner: View {
                     withAnimation { _ = hidden.insert(k) }
                 } label: {
                     HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: color == Theme.warn ? "exclamationmark.triangle.fill" : "eye").foregroundStyle(color)
-                        Text(text).font(.footnote).foregroundStyle(.white).multilineTextAlignment(.leading)
-                        Image(systemName: "xmark").font(.caption2).foregroundStyle(Theme.faint)
+                        Image(systemName: color == Theme.warn ? "exclamationmark.triangle.fill" : "eye").foregroundColor(color)
+                        Text(text).font(.footnote).foregroundColor(.white).multilineTextAlignment(.leading)
+                        Image(systemName: "xmark").font(.caption2).foregroundColor(Theme.faint)
                     }
                     .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(.systemMaterial).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
@@ -126,7 +128,7 @@ struct SessionBanner: View {
     }
 }
 
-/// 控制手机时画面下方的返回 / 主页 / 最近任务
+/// 控制手机时画面下方的返回 / 主页 / 最近任�?
 struct NavKeysBar: View {
     let keys: [SystemAction]
     let action: (SystemAction) -> Void
@@ -150,18 +152,18 @@ struct NavKeysBar: View {
 
     private func key(_ icon: String, _ a: SystemAction) -> some View {
         Button { action(a) } label: {
-            Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+            Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundColor(.white.opacity(0.85))
                 .frame(width: 64, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel(L.t("action_\(a.rawValue)"))
     }
 }
 
-/// 键盘那里现在是系统键盘（0）还是快捷键面板（1）
-@Observable final class InputPageState { var selected = 0 }
+/// 键盘那里现在是系统键盘（0）还是快捷键面板�?�?
+final class InputPageState: ObservableObject { var selected = 0 }
 
-/// 软键盘上面的一排特殊键：Esc、Tab、Ctrl、Alt、Shift、Win（Mac 上是 ⌘）、方向键、Home / End、PgUp / PgDn、Del、F1–F12。
-/// 控制电脑时右边多一个“快捷键”：点了把系统键盘换成快捷键面板（`ShortcutInputPanel`），这时它变成“键盘”，再点换回来
+/// 软键盘上面的一排特殊键：Esc、Tab、Ctrl、Alt、Shift、Win（Mac 上是 ⌘）、方向键、Home / End、PgUp / PgDn、Del、F1–F12�?
+/// 控制电脑时右边多一个“快捷键”：点了把系统键盘换成快捷键面板（`ShortcutInputPanel`），这时它变成“键盘”，再点换回�?
 struct KeyBar: View {
     let state: KeyboardState
     let os: OsKind
@@ -176,9 +178,9 @@ struct KeyBar: View {
     var body: some View {
         VStack(spacing: 0) {
             if !state.composing.isEmpty {
-                Text(state.composing).font(.callout).foregroundStyle(.white)
+                Text(state.composing).font(.callout).foregroundColor(.white)
                     .padding(.horizontal, 12).padding(.vertical, 4)
-                    .background(Theme.c2.opacity(0.5), in: Capsule())
+                    .background(Theme.c2.opacity(0.5)).clipShape(Capsule())
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.bottom, 4)
             }
             HStack(spacing: 0) {
@@ -211,35 +213,38 @@ struct KeyBar: View {
                 }
                 Button(action: hide) {
                     Image(systemName: "keyboard.chevron.compact.down").font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(.white).frame(width: 46, height: 40)
+                        .foregroundColor(.white).frame(width: 46, height: 40)
                 }
                 .accessibilityLabel(L.t("hide_keyboard"))
             }
             .frame(height: 50)
-            .background(.ultraThinMaterial)
+            .background(.systemMaterial)
         }
         .preferredColorScheme(.dark)
     }
 
     private func keyButton(_ label: String, highlight: KeyboardState.Sticky, _ f: @escaping () -> Void) -> some View {
         Button(action: f) {
-            Text(label).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+            Text(label).font(.system(size: 15, weight: .semibold)).foregroundColor(.white)
                 .frame(minWidth: 42, minHeight: 36).padding(.horizontal, 6)
                 .background(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
                         .fill(highlight == .off ? Color.white.opacity(0.12) : (highlight == .locked ? Theme.c2 : Theme.c2.opacity(0.55)))
                 )
-                .overlay(alignment: .bottom) {
-                    if highlight == .locked { Capsule().fill(.white).frame(width: 14, height: 2).padding(.bottom, 3) }
-                }
+                .overlay(
+                    VStack {
+                        Spacer()
+                        if highlight == .locked { Capsule().fill(.white).frame(width: 14, height: 2).padding(.bottom, 3) }
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                )
         }
         .buttonStyle(.plain)
     }
 }
 
-/// 快捷键面板：选了“快捷键”时代替系统键盘（`SessionController` 把它设成输入框的 inputView）。
-/// 上面还是那排特殊键，下面一格格的快捷键，点了就发；“编辑”时可以改、上下移、删自己加的。
-/// 和菜单的快捷键页看同一份列表（`ShortcutStore`）
+/// 快捷键面板：选了“快捷键”时代替系统键盘（`SessionController` 把它设成输入框的 inputView）�?
+/// 上面还是那排特殊键，下面一格格的快捷键，点了就发；“编辑”时可以改、上下移、删自己加的�?
+/// 和菜单的快捷键页看同一份列表（`ShortcutStore`�?
 struct ShortcutInputPanel: View {
     let state: KeyboardState
     let os: OsKind
@@ -267,7 +272,7 @@ struct ShortcutInputPanel: View {
                 }
             }
             .font(.subheadline.weight(.medium))
-            .foregroundStyle(.white)
+            .foregroundColor(.white)
             .padding(.horizontal, 14)
             .frame(height: 38)
 
@@ -293,11 +298,11 @@ struct ShortcutInputPanel: View {
                                         Color.clear.frame(width: 36, height: 40)
                                     }
                                 }
-                                .foregroundStyle(.white)
+                                .foregroundColor(.white)
                                 .padding(.leading, 12)
                                 .padding(.trailing, 4)
                                 .frame(height: 42)
-                                .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
+                                .background(Color.white.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 9))
                             }
                         }
                     } else {
@@ -315,7 +320,7 @@ struct ShortcutInputPanel: View {
                                 } label: {
                                     Text(item.label())
                                         .font(.subheadline.weight(.medium))
-                                        .foregroundStyle(.white)
+                                        .foregroundColor(.white)
                                         .frame(maxWidth: .infinity, minHeight: 40)
                                 }
                                 .buttonStyle(ShortcutTileStyle(highlighted: flashedShortcut == item.id))
@@ -351,15 +356,14 @@ private struct ShortcutTileStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(
-                Color.white.opacity(configuration.isPressed ? 0.29 : (highlighted ? 0.23 : 0.12)),
-                in: RoundedRectangle(cornerRadius: 9)
+                Color.white.opacity(configuration.isPressed ? 0.29 : (highlighted ? 0.23 : 0.12))).clipShape(RoundedRectangle(cornerRadius: 9)
             )
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
-/// 手势说明（第一次进入远程画面时，菜单里也能打开）
+/// 手势说明（第一次进入远程画面时，菜单里也能打开�?
 struct GestureTips: View {
     let mode: Gestures.Mode
     @Environment(\.dismiss) private var dismiss
@@ -416,10 +420,10 @@ struct GestureHelp: View {
             Section {
                 ForEach(rows, id: \.1) { icon, g, what in
                     HStack(spacing: 12) {
-                        Image(systemName: icon).font(.title3).foregroundStyle(Theme.c3).frame(width: 28)
+                        Image(systemName: icon).font(.title3).foregroundColor(Theme.c3).frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L.t(g)).font(.headline)
-                            Text(L.t(what)).font(.subheadline).foregroundStyle(Theme.sub)
+                            Text(L.t(what)).font(.subheadline).foregroundColor(Theme.sub)
                         }
                     }
                     .padding(.vertical, 4)

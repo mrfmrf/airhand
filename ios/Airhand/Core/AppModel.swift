@@ -1,13 +1,11 @@
 import Foundation
-import Observation
+import Combine
 import UIKit
 
-/// 整个应用的状态：设置、我的设备、与服务器的连接、当前的远程会话、本机的共享状态
-@Observable
-final class AppModel {
+/// 整个应用的状态：设置、我的设备、与服务器的连接、当前的远程会话、本机的共享状�?final class AppModel: ObservableObject {
     static let shared = AppModel()
 
-    var settings: AppSettings {
+    @Published var settings: AppSettings {
         didSet {
             guard settings != oldValue else { return }
             if oldValue.server != settings.server { SavedHostCode.clear() }
@@ -22,47 +20,38 @@ final class AppModel {
 
     let devices: DeviceStore
     let games: GameStore
-    /// 检查更新（见 Updater.swift）
-    let updater = Updater()
-    @ObservationIgnored private var controllers: [String: ControllerClient] = [:]
-    @ObservationIgnored private var foreground = false
-    /// 远程页选中的连接。已打开的会话各自持有原来的 ControllerClient。
-    private(set) var controller: ControllerClient
+    /// 检查更新（�?Updater.swift�?    let updater = Updater()
+    private var controllers: [String: ControllerClient] = [:]
+    private var foreground = false
+    /// 远程页选中的连接。已打开的会话各自持有原来的 ControllerClient�?    @Published private(set) var controller: ControllerClient
 
-    /// 当前的远程会话（同一时间一个，和 Android 一样）
-    var session: RemoteSession?
+    /// 当前的远程会话（同一时间一个，�?Android 一样）
+    @Published var session: RemoteSession?
     /// 远程画面全屏显示着
-    var showingSession = false {
+    @Published var showingSession = false {
         didSet {
             session?.setHidden(!showingSession)
-            // 在这里推出 / 收回远程画面，不能靠 SwiftUI 的 onChange：远程画面是 .fullScreen 弹出的，
-            // 下面的 SwiftUI 视图被移出窗口、不再更新，回到首页和断开时 onChange 不会触发。
-            // 放到下一轮：session 和 showingSession 都改完了再同步
-            DispatchQueue.main.async { [self] in SessionPresenter.sync(self) }
+            // 在这里推�?/ 收回远程画面，不能靠 SwiftUI �?onChange：远程画面是 .fullScreen 弹出的，
+            // 下面�?SwiftUI 视图被移出窗口、不再更新，回到首页和断开�?onChange 不会触发�?            // 放到下一轮：session �?showingSession 都改完了再同�?            DispatchQueue.main.async { [self] in SessionPresenter.sync(self) }
         }
     }
-    /// 每台电脑独立的终端连接；terminal 是当前选择的电脑。
-    private(set) var terminals: [TerminalSession] = []
-    private(set) var terminal: TerminalSession?
-    /// 远程终端全屏显示着（和 showingSession 一样在这里推出 / 收回）
-    var showingTerminal = false {
+    /// 每台电脑独立的终端连接；terminal 是当前选择的电脑�?    @Published private(set) var terminals: [TerminalSession] = []
+    @Published private(set) var terminal: TerminalSession?
+    /// 远程终端全屏显示着（和 showingSession 一样在这里推出 / 收回�?    @Published var showingTerminal = false {
         didSet { DispatchQueue.main.async { [self] in TerminalPresenter.sync(self) } }
     }
-    /// 只有当前服务器的连接进度才显示在输入框和设备行里。
-    var connectingCode: String? {
+    /// 只有当前服务器的连接进度才显示在输入框和设备行里�?    var connectingCode: String? {
         guard let session, session.server == controller.address, session.phase == .connecting else { return nil }
         return session.code
     }
     func terminal(onSelectedServer code: String) -> TerminalSession? {
         terminals.first { $0.server == controller.address && $0.code == code }
     }
-    var connectError: String?
-    /// 对方要求配对码：弹出对话框
-    var pairingFor: PairingRequest?
-    /// 广播扩展的实时状态
-    var hostLive: HostLive?
-    var toast: Toast?
-    var tab: Tab = .connect
+    @Published var connectError: String?
+    /// 对方要求配对码：弹出对话�?    @Published var pairingFor: PairingRequest?
+    /// 广播扩展的实时状�?    @Published var hostLive: HostLive?
+    @Published var toast: Toast?
+    @Published var tab: Tab = .connect
 
     enum Tab: Hashable { case connect, share, settings }
 
@@ -70,8 +59,7 @@ final class AppModel {
         var server: String
         var code: String
         var problem: Problem
-        /// 是在开终端（输入配对码之后接着开终端）
-        var terminal = false
+        /// 是在开终端（输入配对码之后接着开终端�?        var terminal = false
         var viewOnly = false
         var extensionSize: ExtensionResolution? = nil
         var id: String { deviceKey(server, code) + problem.kind + (terminal ? "/terminal" : viewOnly ? "/viewOnly" : extensionSize != nil ? "/extension" : "") }
@@ -84,8 +72,8 @@ final class AppModel {
         static func == (a: Toast, b: Toast) -> Bool { a.id == b.id }
     }
 
-    @ObservationIgnored var toastAction: (() -> Void)?
-    @ObservationIgnored private var phaseWatch: Timer?
+    @Published var toastAction: (() -> Void)?
+    private var phaseWatch: Timer?
 
     private init() {
         let initial = AppSettings.load()
@@ -99,8 +87,7 @@ final class AppModel {
             self?.hostLive = HostLive.load()
             self?.settings.readHostTrust()
         }
-        // 扩展被系统停掉时来不及说：隔一会儿看一下状态是不是太旧了
-        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+        // 扩展被系统停掉时来不及说：隔一会儿看一下状态是不是太旧�?        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             guard let self else { return }
             let live = HostLive.load()
             if live != self.hostLive { self.hostLive = live }
@@ -153,9 +140,8 @@ final class AppModel {
         return "\(name) \(d.systemVersion)"
     }
 
-    /// 完整的版本号（`0.4.1-rc.4`）：Info.plist 的 AirhandVersion（发布时 set-version.mjs 写进 project.yml）；
-    /// 没有的话用 CFBundleShortVersionString（只能是 X.Y.Z）
-    static var version: String {
+    /// 完整的版本号（`0.4.1-rc.4`）：Info.plist �?AirhandVersion（发布时 set-version.mjs 写进 project.yml）；
+    /// 没有的话�?CFBundleShortVersionString（只能是 X.Y.Z�?    static var version: String {
         if let full = Bundle.main.object(forInfoDictionaryKey: "AirhandVersion") as? String, !full.isEmpty, !full.hasPrefix("$(") {
             return full
         }
@@ -274,8 +260,7 @@ final class AppModel {
         }
     }
 
-    /// 结束这台电脑上的所有标签，不影响其它电脑。
-    func closeTerminal(_ t: TerminalSession) {
+    /// 结束这台电脑上的所有标签，不影响其它电脑�?    func closeTerminal(_ t: TerminalSession) {
         terminals.removeAll { $0 === t }
         t.close()
         if terminal === t {

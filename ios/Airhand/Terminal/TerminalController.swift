@@ -1,13 +1,13 @@
-import Observation
+import Combine
 import SwiftUI
 import UIKit
 
-/// 远程终端（全屏）：上面是标题栏和标签，中间是终端（TerminalCanvas），下面是快捷键栏
-/// （Esc、Tab、Ctrl、Alt、方向键……）。弹出软键盘时终端不改大小（不然每开关一次键盘对方就重排一次）：快捷键栏挪到
-/// 键盘上面，画布把光标所在的行挪到它上面。
+/// 远程终端（全屏）：上面是标题栏和标签，中间是终端（TerminalCanvas），下面是快捷键�?
+/// （Esc、Tab、Ctrl、Alt、方向键……）。弹出软键盘时终端不改大小（不然每开关一次键盘对方就重排一次）：快捷键栏挪�?
+/// 键盘上面，画布把光标所在的行挪到它上面�?
 ///
-/// 会话本身在 TerminalSession 里（属于整个应用），这个界面只是显示它：左上角的返回回到首页、终端保持打开
-/// （首页上点一下回来），菜单里“结束终端”才结束它（里面的程序随之结束）。和 Android 的 TerminalActivity 一样
+/// 会话本身�?TerminalSession 里（属于整个应用），这个界面只是显示它：左上角的返回回到首页、终端保持打开
+/// （首页上点一下回来），菜单里“结束终端”才结束它（里面的程序随之结束）。和 Android �?TerminalActivity 一�?
 final class TerminalController: UIViewController {
     let app: AppModel
     let session: TerminalSession
@@ -23,6 +23,7 @@ final class TerminalController: UIViewController {
     private var shownScreen: Int64 = 0
     private var keyboardHeight: CGFloat = 0
     private var lastBell: CFTimeInterval = 0
+    private var sessionCancellables: Set<AnyCancellable> = []
 
     static let topHeight: CGFloat = 90
     static let barHeight: CGFloat = 50
@@ -123,11 +124,13 @@ final class TerminalController: UIViewController {
         keyField.resignFirstResponder()
     }
 
-    /// 观察 TerminalSession 的变化（UIKit 里用 Observation）
+    /// 观察 TerminalSession 的变化（UIKit 里用 Observation�?
     private func observe(_ apply: @escaping () -> Void) {
-        withObservationTracking(apply) { [weak self] in
-            DispatchQueue.main.async { if self != nil { self?.observe(apply) } }
-        }
+        apply()
+        session.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { _ in apply() }
+            .store(in: &sessionCancellables)
     }
 
     private func sessionChanged() {
@@ -147,12 +150,12 @@ final class TerminalController: UIViewController {
             keys.session = session
         }
         canvas.configure()
-        // 正常显示着终端时不盖东西（盖着的那一层会挡住手指）
+        // 正常显示着终端时不盖东西（盖着的那一层会挡住手指�?
         overlayHost.view.isHidden = phase == .live && state == .open
-        // 提示来了 / 没了：按它的大小重新摆（没有提示时是 0 高，不挡手指）
+        // 提示来了 / 没了：按它的大小重新摆（没有提示时是 0 高，不挡手指�?
         _ = app.toast
         view.setNeedsLayout()
-        // 连接断了、程序退出了、开不了：收起键盘（不然挡着卡片上的按钮）
+        // 连接断了、程序退出了、开不了：收起键盘（不然挡着卡片上的按钮�?
         if phase != .live || state == .exited || state == .failed { setKeyboard(false) }
     }
 
@@ -163,7 +166,7 @@ final class TerminalController: UIViewController {
         let width = b.width - safe.left - safe.right
         let bottom = b.height - safe.bottom
         let barY = keyboardHeight > 0 ? b.height - keyboardHeight - Self.barHeight : bottom - Self.barHeight
-        // 横屏键盘有时只留几行字。只移动画布，不改变尺寸，收键盘后标签栏回到原位。
+        // 横屏键盘有时只留几行字。只移动画布，不改变尺寸，收键盘后标签栏回到原位�?
         let compact = keyboardHeight > Self.topHeight && barY - safe.top < 200
         topHost.view.isHidden = compact
         topHost.view.frame = CGRect(x: safe.left, y: safe.top, width: width, height: Self.topHeight)
@@ -199,7 +202,7 @@ final class TerminalController: UIViewController {
     }
 
     @objc private func keyboardFrame(_ n: Notification) {
-        var h: CGFloat = 0
+        @Published var h: CGFloat = 0
         if n.name != UIResponder.keyboardWillHideNotification, let f = n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
             let local = view.convert(f, from: nil)
             h = max(0, view.bounds.maxY - local.minY)
@@ -213,7 +216,7 @@ final class TerminalController: UIViewController {
         }
     }
 
-    /// 输入法正在组字（拼音等）的内容，显示在快捷键栏上方
+    /// 输入法正在组字（拼音等）的内容，显示在快捷键栏上�?
     private func setComposing(_ s: String) {
         composingLabel.text = s
         composingLabel.isHidden = s.isEmpty
@@ -262,7 +265,7 @@ final class TerminalController: UIViewController {
         return handled
     }
 
-    /// 按名字发的键。输入框拿着键盘时回车、退格交给它（输入法可能要用）
+    /// 按名字发的键。输入框拿着键盘时回车、退格交给它（输入法可能要用�?
     private static func namedKey(_ hid: Int, typing: Bool) -> String? {
         guard let code = KeyMap.code(hid: hid) else { return nil }
         switch code {
@@ -276,7 +279,7 @@ final class TerminalController: UIViewController {
         }
     }
 
-    // ───────────────────────────── 手势、菜单 ─────────────────────────────
+    // ───────────────────────────── 手势、菜�?─────────────────────────────
 
     /// 画布上的手势：点一下弹出键盘，长按复制文字，响铃时震一下（最多一秒一次）
     private func gesture(_ g: TerminalSession.Gesture) {
@@ -346,22 +349,20 @@ final class TerminalController: UIViewController {
     }
 }
 
-/// 终端界面的状态（SwiftUI 部分观察）
-@Observable
-final class TerminalUIState {
+/// 终端界面的状态（SwiftUI 部分观察�?
+final class TerminalUIState: ObservableObject {
     /// 软键盘开着
     var keyboard = false
 }
 
-/// 远程终端的键盘：软键盘打的字、快捷键栏的特殊键、外接键盘，都交给 TerminalSession。
-/// Ctrl / Alt 在快捷键栏上是“粘滞”的（和远程画面的快捷键栏一样）：点一下只对下一个键有效，再点一下锁定，再点取消。
-/// 比如点 Ctrl 再在软键盘上打 c，发出去的就是 Ctrl+C（0x03）
-@Observable
-final class TerminalKeyState {
-    var ctrl: KeyboardState.Sticky = .off
-    var alt: KeyboardState.Sticky = .off
-    @ObservationIgnored weak var session: TerminalSession?
-    @ObservationIgnored var screen: Int64 = 0
+/// 远程终端的键盘：软键盘打的字、快捷键栏的特殊键、外接键盘，都交�?TerminalSession�?
+/// Ctrl / Alt 在快捷键栏上是“粘滞”的（和远程画面的快捷键栏一样）：点一下只对下一个键有效，再点一下锁定，再点取消�?
+/// 比如�?Ctrl 再在软键盘上�?c，发出去的就�?Ctrl+C�?x03�?
+final class TerminalKeyState: ObservableObject {
+    @Published var ctrl: KeyboardState.Sticky = .off
+    @Published var alt: KeyboardState.Sticky = .off
+    weak var session: TerminalSession?
+    @Published var screen: Int64 = 0
 
     func toggleCtrl() { ctrl = Self.next(ctrl) }
     func toggleAlt() { alt = Self.next(alt) }
@@ -386,7 +387,7 @@ final class TerminalKeyState {
         consumeOnce()
     }
 
-    /// 打的字
+    /// 打的�?
     func text(_ s: String, ctrl withCtrl: Bool = false, alt withAlt: Bool = false) {
         guard !s.isEmpty, session?.active.screen == screen else { return }
         session?.text(s, ctrl: withCtrl || ctrl != .off, alt: withAlt || alt != .off)
@@ -394,7 +395,7 @@ final class TerminalKeyState {
     }
 }
 
-/// 复制文字：终端里最近的输出，选中一段复制，或者全部复制
+/// 复制文字：终端里最近的输出，选中一段复制，或者全部复�?
 final class TerminalCopyController: UIViewController {
     private let text: String
     private let copied: () -> Void
@@ -439,7 +440,7 @@ final class TerminalCopyController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        // 一打开就在最后（最新的输出）
+        // 一打开就在最后（最新的输出�?
         guard !scrolled, !text.isEmpty, textView.bounds.height > 0 else { return }
         scrolled = true
         let y = max(0, textView.contentSize.height - textView.bounds.height + textView.adjustedContentInset.bottom)
@@ -447,7 +448,7 @@ final class TerminalCopyController: UIViewController {
     }
 }
 
-/// 把远程终端（UIKit）全屏推出来、收回去（AppModel.showingTerminal 改了就调用），和远程画面的 SessionPresenter 一样
+/// 把远程终端（UIKit）全屏推出来、收回去（AppModel.showingTerminal 改了就调用），和远程画面�?SessionPresenter 一�?
 enum TerminalPresenter {
     static func sync(_ app: AppModel) {
         guard let root = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?.rootViewController else { return }
@@ -465,7 +466,7 @@ enum TerminalPresenter {
     }
 
     private static func find(_ root: UIViewController) -> TerminalController? {
-        var v: UIViewController? = root
+        @Published var v: UIViewController? = root
         while let c = v {
             if let t = c as? TerminalController { return t }
             v = c.presentedViewController

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 音频 / 视频共用的采集时钟映射；本地时间统一用 Clock.nowNs（主机时钟）。和 Android 的 AvSync.kt 一样
+/// 音频 / 视频共用的采集时钟映射；本地时间统一�?Clock.nowNs（主机时钟）。和 Android �?AvSync.kt 一�?
 final class AvSync {
     private struct VideoSample { var atNs: Int64; var offsetNs: Int64 }
 
@@ -22,7 +22,7 @@ final class AvSync {
     private static let displayNs: Int64 = 8 * ms
     private static let maxVideoDelayNs: Int64 = 500 * ms
 
-    /// 每次启停声音换一代，已经退出的播放器不能污染新会话的时钟
+    /// 每次启停声音换一代，已经退出的播放器不能污染新会话的时�?
     func reset() -> Int64 {
         lock.lock(); defer { lock.unlock() }
         generation += 1
@@ -60,11 +60,11 @@ final class AvSync {
         audioAtNs = nowNs
     }
 
-    /// 返回这一帧入队时的同步开关。真正送入解码器时再按最新时钟算时间。
+    /// 返回这一帧入队时的同步开关。真正送入解码器时再按最新时钟算时间�?
     func onVideo(hostUs: Int64, arrivalNs: Int64, decodeNs: Int64) -> Bool {
         lock.lock(); defer { lock.unlock() }
         guard enabled else { return false }
-        // 环形覆盖，避免每帧 removeFirst 搬动整个窗口。
+        // 环形覆盖，避免每�?removeFirst 搬动整个窗口�?
         let sample = VideoSample(atNs: arrivalNs, offsetNs: arrivalNs + decodeNs + Self.displayNs - hostUs * 1000)
         if video.count < Self.maxSamples {
             video.append(sample)
@@ -82,7 +82,7 @@ final class AvSync {
         return min(max(hostUs * 1000 + audio - decodeNs - Self.displayNs, nowNs), nowNs + Self.maxVideoDelayNs)
     }
 
-    /// 解码前承担大部分等待；显示只承担剩余的少量延迟
+    /// 解码前承担大部分等待；显示只承担剩余的少量延�?
     func renderTimeNs(hostUs: Int64, nowNs: Int64) -> Int64 {
         lock.lock(); defer { lock.unlock() }
         guard let audio = currentAudio(nowNs) else { return nowNs }
@@ -103,7 +103,7 @@ final class AvSync {
         offsets.removeAll(keepingCapacity: true)
         for sample in video where sample.atNs >= nowNs - 3000 * Self.ms { offsets.append(sample.offsetNs) }
         guard offsets.count >= 10 else { return }
-        // 没有调整也要限频；真的调整后仍给播放器 2 秒时间跟上。
+        // 没有调整也要限频；真的调整后仍给播放�?2 秒时间跟上�?
         nextCheckNs = nowNs + 200 * Self.ms
         offsets.sort()
         let want = min(max(Double(offsets[offsets.count * 9 / 10] - base) / Double(Self.ms), 0), 300)
@@ -121,7 +121,7 @@ final class AvSync {
 }
 
 /// PCM 抖动缓冲（交错立体声 Int16）。先攒数据再播放，轻微变速吸收网络抖动和两端声卡时钟漂移
-/// （与控制台的 jitter.ts、Android 的 AudioBuffer.kt 同一套做法）。不加锁：调用方负责
+/// （与控制台的 jitter.ts、Android �?AudioBuffer.kt 同一套做法）。不加锁：调用方负责
 final class JitterBuffer {
     struct ClockInfo { var hostUs: Int64; var appliedMs: Double }
     private struct Anchor { var pos: Int64; var hostUs: Int64 }
@@ -192,7 +192,7 @@ final class JitterBuffer {
             fade = 0
         }
         anchors.append(Anchor(pos: written, hostUs: hostUs + Int64(offset) * 1_000_000 / Int64(rate)))
-        // 和声卡回调共用一把锁：整块写入，跨过环形缓冲末尾时才分两段。
+        // 和声卡回调共用一把锁：整块写入，跨过环形缓冲末尾时才分两段�?
         let dst = Int(written % Int64(capacity)) * 2
         let src = offset * 2
         let first = min(frames * 2, samples.count - dst)
@@ -204,7 +204,7 @@ final class JitterBuffer {
         pruneAnchors()
     }
 
-    /// 填充 `frames` 帧到两个声道（Float），返回这一块第一个采样的采集时钟。静音 / 重新缓冲时不报告时钟
+    /// 填充 `frames` 帧到两个声道（Float），返回这一块第一个采样的采集时钟。静�?/ 重新缓冲时不报告时钟
     func pull(left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>, frames: Int, finishBurst: Bool) -> ClockInfo? {
         for i in 0..<frames { left[i] = 0; right[i] = 0 }
         if !playing {

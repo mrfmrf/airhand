@@ -1,9 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// 编辑游戏按键的布局：画面压暗、铺一层点阵，拖动摆放（靠近别的按钮或者画面中线时吸过去，画出对齐线，轻振一下），
-/// 双指捏合调大小，点一下改设置。改的是一份副本，点“完成”才保存。
-struct GameEditor: View {
+/// 编辑游戏按键的布局：画面压暗、铺一层点阵，拖动摆放（靠近别的按钮或者画面中线时吸过去，画出对齐线，轻振一下）�?/// 双指捏合调大小，点一下改设置。改的是一份副本，点“完成”才保存�?struct GameEditor: View {
     let app: AppModel
     let original: GameLayout
     let os: OsKind
@@ -48,7 +46,7 @@ struct GameEditor: View {
                     .frame(maxHeight: .infinity, alignment: .top)
                     .padding(.top, 8)
                 if layout.items.isEmpty {
-                    Text(L.t("game_empty_layout_hint")).font(.callout).foregroundStyle(Theme.sub)
+                    Text(L.t("game_empty_layout_hint")).font(.callout).foregroundColor(Theme.sub)
                 }
             }
             .simultaneousGesture(
@@ -67,14 +65,28 @@ struct GameEditor: View {
         .preferredColorScheme(.dark)
         .sheet(item: Binding(get: { editing.map { EditingID(id: $0) } }, set: { editing = $0?.id })) { e in
             if let i = index(e.id) {
-                ItemSettings(item: Binding(get: { layout.items[min(i, layout.items.count - 1)] }, set: { v in
-                    if let j = index(e.id) { layout.items[j] = v }
-                }), os: os, duplicate: { duplicate(e.id) }, delete: { delete(e.id) }, willChange: snapshot)
-                .presentationDetents([.medium, .large])
+                Group {
+                    if #available(iOS 16.0, *) {
+                        ItemSettings(item: Binding(get: { layout.items[min(i, layout.items.count - 1)] }, set: { v in
+                            if let j = index(e.id) { layout.items[j] = v }
+                        }), os: os, duplicate: { duplicate(e.id) }, delete: { delete(e.id) }, willChange: snapshot)
+                        .presentationDetents([.medium, .large])
+                    } else {
+                        ItemSettings(item: Binding(get: { layout.items[min(i, layout.items.count - 1)] }, set: { v in
+                            if let j = index(e.id) { layout.items[j] = v }
+                        }), os: os, duplicate: { duplicate(e.id) }, delete: { delete(e.id) }, willChange: snapshot)
+                    }
+                }
             }
         }
         .sheet(isPresented: $layoutSettings) {
-            LayoutSettings(layout: $layout, willChange: snapshot).presentationDetents([.medium])
+            Group {
+                if #available(iOS 16.0, *) {
+                    LayoutSettings(layout: $layout, willChange: snapshot).presentationDetents([.medium])
+                } else {
+                    LayoutSettings(layout: $layout, willChange: snapshot)
+                }
+            }
         }
         .sheet(isPresented: $picking) {
             KeyPicker(initial: [], os: os) { keys in
@@ -84,11 +96,10 @@ struct GameEditor: View {
                 selected = item.id
             }
         }
-        .confirmationDialog(L.t("game_add"), isPresented: $adding, titleVisibility: .visible) {
+        .alert(L.t("game_add"), isPresented: $adding) {
             Button(L.t("game_key")) { picking = true }
             Button(L.t("game_stick")) { addStick(GameTemplates.stick(0.2, 0.68, GameItem.wasd, sprint: "ShiftLeft")) }
-            // 画面上的手柄：方向键（不浮动，和手柄上的一样按在哪个方向就是哪个）、左右摇杆
-            Button(L.t("game_pad_dpad")) {
+            // 画面上的手柄：方向键（不浮动，和手柄上的一样按在哪个方向就是哪个）、左右摇�?            Button(L.t("game_pad_dpad")) {
                 addStick(GameItem(kind: .stick, x: 0.3, y: 0.75, size: 110, keys: GameItem.dpad, floating: false))
             }
             Button(L.t("game_pad_left_stick")) {
@@ -98,7 +109,7 @@ struct GameEditor: View {
                 addStick(GameItem(kind: .stick, x: 0.65, y: 0.75, size: 120, keys: GameItem.wasd, analog: "right"))
             }
         }
-        .confirmationDialog(L.t("game_discard_title"), isPresented: $confirmDiscard, titleVisibility: .visible) {
+        .alert(L.t("game_discard_title"), isPresented: $confirmDiscard) {
             Button(L.t("game_discard"), role: .destructive) { done() }
         } message: { Text(L.t("game_discard_text")) }
     }
@@ -151,7 +162,7 @@ struct GameEditor: View {
             if item.kind == .stick {
                 Circle().fill(Color.white.opacity(0.7)).frame(width: d * 0.4, height: d * 0.4)
             }
-            Text(item.title(os: os)).font(.system(size: max(10, min(17, d * 0.24)), weight: .bold)).foregroundStyle(.white)
+            Text(item.title(os: os)).font(.system(size: max(10, min(17, d * 0.24)), weight: .bold)).foregroundColor(.white)
                 .minimumScaleFactor(0.5).lineLimit(1).padding(6)
                 .offset(y: item.kind == .stick ? d * 0.34 : 0)
         }
@@ -197,11 +208,11 @@ struct GameEditor: View {
         layout.items[i].y = Double(min(max(y / size.height, 0.02), 0.98))
     }
 
-    // ── 工具栏 ──
+    // ── 工具�?──
 
     private var toolbar: some View {
         HStack(spacing: 4) {
-            Image(systemName: "line.3.horizontal").foregroundStyle(Theme.faint).frame(width: 30, height: 40)
+            Image(systemName: "line.3.horizontal").foregroundColor(Theme.faint).frame(width: 30, height: 40)
                 .contentShape(Rectangle())
                 .gesture(DragGesture().onChanged { toolbarDrag = $0.translation }.onEnded { v in
                     toolbarOffset.width += v.translation.width
@@ -217,25 +228,28 @@ struct GameEditor: View {
             Button(L.t("cancel")) {
                 if layout != original { confirmDiscard = true } else { done() }
             }
-            .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.sub).padding(.horizontal, 8)
+            .font(.subheadline.weight(.semibold)).foregroundColor(Theme.sub).padding(.horizontal, 8)
             Button(L.t("done")) {
                 app.games.update(layout)
                 done()
             }
-            .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+            .font(.subheadline.weight(.bold)).foregroundColor(.white)
             .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(Theme.gradient, in: Capsule())
+            .background(Theme.gradient).clipShape(Capsule())
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(alignment: .bottom) {
-            Text(L.t("game_edit_hint")).font(.caption2).foregroundStyle(Theme.sub).offset(y: 22)
-        }
+        .background(.systemMaterial).clipShape(Capsule())
+        .overlay(
+            VStack {
+                Spacer()
+                Text(L.t("game_edit_hint")).font(.caption2).foregroundColor(Theme.sub).offset(y: 22)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        )
     }
 
     private func tool(_ icon: String, _ label: String, enabled: Bool = true, _ f: @escaping () -> Void) -> some View {
         Button(action: f) {
-            Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(enabled ? .white : Theme.faint)
+            Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundColor(enabled ? .white : Theme.faint)
                 .frame(width: 40, height: 40)
         }
         .disabled(!enabled)
@@ -268,8 +282,7 @@ struct GameEditor: View {
     }
 }
 
-/// 一个按钮 / 摇杆的设置
-struct ItemSettings: View {
+/// 一个按�?/ 摇杆的设�?struct ItemSettings: View {
     @Binding var item: GameItem
     let os: OsKind
     let duplicate: () -> Void
@@ -277,9 +290,8 @@ struct ItemSettings: View {
     let willChange: () -> Void
     @State private var picking = false
 
-    /// 摇杆的几种：键盘的 WASD / 方向键，画面上的手柄的方向键 / 左摇杆 / 右摇杆（GameItem.stickKind）
-    private let stickKinds: [(String, String)] = [
-        ("wasd", "W A S D"), ("arrows", "↑ ← ↓ →"),
+    /// 摇杆的几种：键盘�?WASD / 方向键，画面上的手柄的方向键 / 左摇�?/ 右摇杆（GameItem.stickKind�?    private let stickKinds: [(String, String)] = [
+        ("wasd", "W A S D"), ("arrows", "�?�?�?�?),
         ("dpad", L.t("game_pad_dpad")), ("left", L.t("game_pad_left_stick")), ("right", L.t("game_pad_right_stick")),
     ]
 
@@ -291,7 +303,7 @@ struct ItemSettings: View {
                         HStack {
                             Text(L.t("game_sends"))
                             Spacer()
-                            Text(item.keys.map { GameItem.keyLabel($0, os: os) }.joined(separator: " + ")).foregroundStyle(Theme.sub)
+                            Text(item.keys.map { GameItem.keyLabel($0, os: os) }.joined(separator: " + ")).foregroundColor(Theme.sub)
                             Button(L.t("game_change")) { picking = true }
                         }
                         TextField(L.t("game_label"), text: Binding(get: { item.label }, set: { item.label = String($0.prefix(6)) }),
@@ -303,7 +315,7 @@ struct ItemSettings: View {
                         Toggle(isOn: change(\.look)) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(L.t("game_look"))
-                                Text(L.t("game_look_desc")).font(.caption).foregroundStyle(Theme.sub)
+                                Text(L.t("game_look_desc")).font(.caption).foregroundColor(Theme.sub)
                             }
                         }
                     } footer: {
@@ -325,7 +337,7 @@ struct ItemSettings: View {
                         Toggle(isOn: change(\.floating)) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(L.t("game_floating"))
-                                Text(L.t("game_floating_desc")).font(.caption).foregroundStyle(Theme.sub)
+                                Text(L.t("game_floating_desc")).font(.caption).foregroundColor(Theme.sub)
                             }
                         }
                     } footer: {
@@ -390,9 +402,7 @@ struct LayoutSettings: View {
     }
 }
 
-/// 选按键：鼠标、常用、字母、数字、功能键、方向和编辑、符号；按顺序点最多 3 个就是组合键。
-/// 选快捷键时（`keyboardOnly`）只列键盘上的键，最多 `maxKeys` 个
-struct KeyPicker: View {
+/// 选按键：鼠标、常用、字母、数字、功能键、方向和编辑、符号；按顺序点最�?3 个就是组合键�?/// 选快捷键时（`keyboardOnly`）只列键盘上的键，最�?`maxKeys` �?struct KeyPicker: View {
     let initial: [String]
     let os: OsKind
     let keyboardOnly: Bool
@@ -426,7 +436,7 @@ struct KeyPicker: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text(L.t(keyboardOnly ? "shortcut_pick_hint" : "game_pick_combo")).font(.footnote).foregroundStyle(Theme.sub)
+                    Text(L.t(keyboardOnly ? "shortcut_pick_hint" : "game_pick_combo")).font(.footnote).foregroundColor(Theme.sub)
                     // 选快捷键时只列键盘上的键（没有鼠标、手柄）
                     ForEach(groups.filter { !keyboardOnly || $0.1.allSatisfy(SavedShortcut.isKey) }, id: \.0) { title, list in
                         VStack(alignment: .leading, spacing: 8) {
@@ -462,13 +472,13 @@ struct KeyPicker: View {
             if let i { keys.remove(at: i) } else if keys.count < maxKeys { keys.append(k) }
         } label: {
             ZStack(alignment: .topTrailing) {
-                Text(GameItem.keyLabel(k, os: os)).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                Text(GameItem.keyLabel(k, os: os)).font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, minHeight: 42)
-                    .background(i != nil ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Theme.card), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(i != nil ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Theme.card)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.stroke))
                 if let i {
-                    Text("\(i + 1)").font(.caption2.weight(.bold)).foregroundStyle(Theme.bg).frame(width: 16, height: 16)
+                    Text("\(i + 1)").font(.caption2.weight(.bold)).foregroundColor(Theme.bg).frame(width: 16, height: 16)
                         .background(Circle().fill(.white)).offset(x: 4, y: -4)
                 }
             }
