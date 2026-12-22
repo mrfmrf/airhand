@@ -14,15 +14,26 @@ on:
 
 jobs:
   build-ipa:
-    runs-on: macos-15-intel
+    runs-on: xcode-27
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install XcodeGen and Rust iOS target
+      - name: Select Xcode
         run: |
-          brew install xcodegen
-          rustup target add aarch64-apple-ios
+          sudo xcode-select -s "/Applications/Xcode_27.2.app"
+          xcodebuild -version
+
+      - name: Install Rust toolchain and iOS target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Ensure iOS target installed
+        run: rustup target add aarch64-apple-ios
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
 
       - name: Build IPA
         working-directory: ios
