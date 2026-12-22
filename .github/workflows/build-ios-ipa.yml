@@ -14,15 +14,13 @@ on:
 
 jobs:
   build-ipa:
-    runs-on: xcode-27
+    runs-on: macos-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Select Xcode
-        run: |
-          sudo xcode-select -s "/Applications/Xcode_27.2.app"
-          xcodebuild -version
+      - name: Show Xcode version
+        run: xcodebuild -version
 
       - name: Install Rust toolchain and iOS target
         uses: dtolnay/rust-toolchain@stable
