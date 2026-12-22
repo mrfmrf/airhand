@@ -33,12 +33,12 @@ build_device() {
 build_simulator() {
   local flag=""
   [ "$PROFILE" = "release" ] && flag="--release"
-  (cd "$HERE/native" && cargo build $flag --lib --target x86_64-apple-ios-sim)
+  (cd "$HERE/native" && cargo build $flag --lib --target x86_64-apple-ios)
   (cd "$HERE/native" && cargo build $flag --lib --target aarch64-apple-ios-sim)
   local outdir="$HERE/build/rust/iphonesimulator"
   mkdir -p "$outdir"
   lipo -create \
-    "$HERE/native/target/x86_64-apple-ios-sim/$PROFILE/libairhand_ios.a" \
+    "$HERE/native/target/x86_64-apple-ios/$PROFILE/libairhand_ios.a" \
     "$HERE/native/target/aarch64-apple-ios-sim/$PROFILE/libairhand_ios.a" \
     -output "$outdir/libairhand_ios.a"
 }
