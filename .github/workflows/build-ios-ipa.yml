@@ -1,0 +1,41 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      server_addr:
+        description: ""
+        required: false
+        default: ""
+      server_fp:
+        description: ""
+        required: false
+        default: ""
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen and Rust iOS target
+        run: |
+          brew install xcodegen
+          rustup target add aarch64-apple-ios
+
+      - name: Build IPA
+        working-directory: ios
+        env:
+          AIRHAND_SERVER: ${{ github.event.inputs.server_addr }}
+          AIRHAND_SERVER_FP: ${{ github.event.inputs.server_fp }}
+        run: |
+          chmod +x scripts/build-ipa.sh
+          ./scripts/build-ipa.sh
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Airhand-iOS
+          path: ios/build/*.ipa
+          if-no-files-found: error
