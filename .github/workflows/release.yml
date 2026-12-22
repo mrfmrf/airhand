@@ -418,6 +418,9 @@ jobs:
         with:
           targets: aarch64-apple-ios
 
+      - name: Ensure iOS target installed
+        run: rustup target add aarch64-apple-ios
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
